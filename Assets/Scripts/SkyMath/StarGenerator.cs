@@ -344,7 +344,7 @@ public class StarGenerator : MonoBehaviour
         double JDate = skyContainer.SkyJDate;
 
         RecalcLocalTransformation(latitude, longitude);
-        GridGenerator.ProjectionType type = absoluteProjection ? GridGenerator.ProjectionType.STHEREOGRAPHIC : GridGenerator.ProjectionType.EQ_AZIMUTHAL;
+        ProjectionType type = absoluteProjection ? ProjectionType.STHEREOGRAPHIC : ProjectionType.EQ_AZIMUTHAL;
 
         if (skyGenerated) return; // generate once
 
@@ -397,7 +397,7 @@ public class StarGenerator : MonoBehaviour
         skyGenerated = false;
     }
 
-    void DrawStars(GridGenerator.ProjectionType type, float currLat, double JDate = 0)
+    void DrawStars(ProjectionType type, float currLat, double JDate = 0)
     {
         foreach (SkyObject star in database.pointDict.Values.OfType<Star>())
         {
@@ -426,7 +426,7 @@ public class StarGenerator : MonoBehaviour
         CustomLogger.Log($"Generazione completata: {totalVisiblelStars} stelle create a schermo.");
     }
 
-    void GenerateProjectedPoint(SkyObject point, float currLat, double JDate, GridGenerator.ProjectionType type)
+    void GenerateProjectedPoint(SkyObject point, float currLat, double JDate, ProjectionType type)
     {
         //APPLY STEREOGRAPHIC PROJECTION
 
@@ -476,7 +476,7 @@ public class StarGenerator : MonoBehaviour
 
 #if USE_AZIMUTHAL_EQUIDISTANT
         //update ref
-        if (type == GridGenerator.ProjectionType.EQ_AZIMUTHAL)
+        if (type == ProjectionType.EQ_AZIMUTHAL)
         {
             starC = RMAT.MultiplyPoint3x4(starC);
 
@@ -523,7 +523,7 @@ public class StarGenerator : MonoBehaviour
 
         newStar.name = $"{prefix}{point.id}";
 
-        if (type == GridGenerator.ProjectionType.STHEREOGRAPHIC || starC.z >= 0f)  //exclude from render stars below horizon, but maintain to complete constellations
+        if (type == ProjectionType.STHEREOGRAPHIC || starC.z >= 0f)  //exclude from render stars below horizon, but maintain to complete constellations
         {
             //Renderer and collider properties
             SpriteRenderer starRenderer = newStar.GetComponent<SpriteRenderer>();
@@ -539,7 +539,7 @@ public class StarGenerator : MonoBehaviour
                 collider.radius = 2 * starRenderer.bounds.extents.x;  //CalculateStarRadius(magnitude, starRenderer);
             }
         }
-        else if (type == GridGenerator.ProjectionType.EQ_AZIMUTHAL && starC.z < 0f)
+        else if (type == ProjectionType.EQ_AZIMUTHAL && starC.z < 0f)
         {
             newStar.SetActive(false);
         }

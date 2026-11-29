@@ -18,6 +18,8 @@ public static class UniversalConst
     }
 }
 
+public enum ProjectionType { STHEREOGRAPHIC = 0, EQ_AZIMUTHAL = 1 }
+
 public enum LinkType
 {
     NO_LINK_TYPE = 0,
@@ -159,7 +161,7 @@ public class Planet : SkyObject
             double eStar = 57.29578 * e; // (180/pi)*e
             double deltaM, deltaE;
             double E = M + eStar * Math.Sin(M *Deg2Rad); //E0 from JPL page
-            while (counter < 10) //Solve Kepler's Equation iterativelly
+            while (counter < 10) //Solve Kepler's Equation iteratively
             {
                 deltaM = M - (E - eStar * Math.Sin(E * Deg2Rad));
                 deltaE = deltaM/(1.0 - e * Math.Cos(E  * Deg2Rad));
