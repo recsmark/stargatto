@@ -10,15 +10,28 @@ public class LocationValidator : MonoBehaviour
     public TMP_InputField lonInput;
 
     [Header("Valori Validati")]
+    //Lat/Lon of Costigiola https://costigiola.it/dove-siamo/
     public float currentLatitude = 45.5f;  // Default: Costigiola
     public float currentLongitude = 14.5f;
 
-    public Action OnLocSuccessfullyValidated;
+    public Action OnLocSuccessfullyValidated = null!;
+
+    public LocationCals core = new();
 
     private void Start()
     {
-        SetLatitude(currentLatitude);
-        SetLongitude(currentLongitude);
+        core.OnLocSuccessfullyValidated += () =>
+        {
+            currentLatitude = core.CurrentLatitude;
+            currentLongitude = core.CurrentLongitude;
+            OnLocSuccessfullyValidated?.Invoke();
+        };
+
+        core.SetLatitude(currentLatitude);
+        core.SetLongitude(currentLongitude);
+
+        latInput.text = core.FormattedLatitude;
+        lonInput.text = core.FormattedLongitude;
 
         latInput.onEndEdit.AddListener(ValidateLatitude);
         lonInput.onEndEdit.AddListener(ValidateLongitude);
@@ -26,55 +39,17 @@ public class LocationValidator : MonoBehaviour
 
     private void ValidateLatitude(string input)
     {
-        if (TryParseDecimalInput(input, out float result))
+        if (core.TrySetLatitude(input))
         {
-            SetLatitude(result);
+            latInput.text = core.FormattedLatitude;
         }
         //else error?
     }
 
     private void ValidateLongitude(string input)
     {
-        if (TryParseDecimalInput(input, out float result))
-        {
-            SetLongitude(result);
-        }
+        if (core.TrySetLongitude(input))
+            lonInput.text = core.FormattedLongitude;
         //else error?
     }
-
-    private bool TryParseDecimalInput(string input, out float result)
-    {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            result = 0f;
-            return false;
-        }
-
-        string normalizedInput = input.Replace(',', '.'); //if found
-
-        // Parse with invariant (.) separator
-        return float.TryParse(
-            normalizedInput,
-            NumberStyles.Any,
-            CultureInfo.InvariantCulture,
-            out result
-        );
-    }
-
-    private void SetLatitude(float lat)
-    {
-        currentLatitude = Mathf.Clamp(lat, -90f, 90f);
-        string hemiSphere = currentLatitude >= 0 ? "° N" : "° S";
-        latInput.text = Math.Abs(currentLatitude).ToString("F2") + hemiSphere;
-        OnLocSuccessfullyValidated?.Invoke();
-    }
-
-    private void SetLongitude(float lon)
-    {
-        currentLongitude = Mathf.Clamp(lon, -180f, 180f);
-        string hemiSphere = currentLongitude >= 0 ? "° E" : "° W";
-        lonInput.text = Math.Abs(currentLongitude).ToString("F2") + hemiSphere;
-        OnLocSuccessfullyValidated?.Invoke();
-    }
-
 }

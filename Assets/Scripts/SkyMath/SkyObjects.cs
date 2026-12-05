@@ -51,8 +51,8 @@ public class OrbitalParam
 public abstract class SkyObject
 {
     public uint id;
-    public string name;
-    public string engName;
+    public string name = null!;
+    public string engName = null!;
     public float absMag;
     public float mag;
     public float colorIndex;
@@ -121,7 +121,7 @@ public class Planet : SkyObject
     public float addS { get; set; } = 0; //sine term
     public float addF { get; set; } = 0; //freq term
 
-    public string descr;
+    public string descr = null!;
 
     public Planet(double a, double e, double i, double L, double w, double Ω)
     {
@@ -218,11 +218,11 @@ public class Planet : SkyObject
 
     public class ConstellationInfo //TBD csv ES
 {
-    public string id;
-    public string itaName;
-    public string engName;
-    public string meaning;
-    public string hemisphere;
+    public string id = null!;
+    public string itaName = null!;
+    public string engName = null!;
+    public string meaning = null!;
+    public string hemisphere = null!;
     public LinkType type = LinkType.NO_LINK_TYPE;
     public string colorStr = "000000"; //no color
     public Color color = Color.clear; //no color
@@ -230,7 +230,7 @@ public class Planet : SkyObject
 
 public class StarsLinkItem
 {
-    public string identifier;
+    public string identifier = null!;
     public uint startId;
     public uint endId;
 }

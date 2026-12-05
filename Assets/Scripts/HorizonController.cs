@@ -31,33 +31,26 @@ public class HorizonController : MonoBehaviour
 
     public void UpdateHorizonMask(float latitude, bool relativeProj)
     {
-        float centerY = 0f;
-        float radius = equatorRadius;
-        if (!relativeProj)
-        {
-            float safeLat = Math.Sign(latitude) * Mathf.Max(Mathf.Abs(latitude), 0.1f);
-            float latRad = safeLat * Mathf.Deg2Rad;
-
-            radius = equatorRadius / Mathf.Sin(latRad);
-            float yOffset = equatorRadius / Mathf.Tan(latRad);
-            if (latitude < 0)
-                yOffset = -yOffset;
-
-            centerY = -yOffset;
-        }
-
+        HorizonData data = HorizonCalculator.CalculateHorizon(equatorRadius, latitude, relativeProj, textPadding);
         // Move visible part
-        transform.localPosition = new Vector3(0, centerY, 0);
-        transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+        transform.localPosition = new Vector3(0, data.CenterY, 0);
+        transform.localScale = new Vector3(data.Radius * 2f, data.Radius * 2f, 1f);
 
         // Draw line
         if (horizonLine != null)
         {
-            DrawHorizonLine(radius, centerY);
+            DrawHorizonLine(data.Radius, data.CenterY);
         }
 
         // Set labels
-        PositionCardinalPoints(Mathf.Sign(latitude) * radius, centerY);
+        if (northLabel != null) 
+            northLabel.position = data.NorthPos;
+        if (southLabel != null) 
+            southLabel.position = data.SouthPos;
+        if (eastLabel != null) 
+            eastLabel.position = data.EastPos;
+        if (westLabel != null) 
+            westLabel.position = data.WestPos;
     }
 
     private void DrawHorizonLine(float radius, float centerY)
@@ -78,21 +71,6 @@ public class HorizonController : MonoBehaviour
         Vector2 centerPos = new Vector2(0f, centerY);
         DrawCenterRef(centerPos);
 #endif
-    }
-
-    private void PositionCardinalPoints(float radius, float centerY)
-    {
-
-        if (northLabel != null) 
-            northLabel.position = new Vector3(0, centerY + radius + textPadding, 0);
-        if (southLabel != null) 
-            southLabel.position = new Vector3(0, centerY - radius - textPadding, 0);
-
-        // Eeast-west swap!
-        if (eastLabel != null) 
-            eastLabel.position = new Vector3(-radius - textPadding, centerY, 0);
-        if (westLabel != null) 
-            westLabel.position = new Vector3( radius + textPadding, centerY, 0);
     }
 
 #if UNITY_EDITOR

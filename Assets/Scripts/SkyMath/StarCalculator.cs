@@ -139,6 +139,12 @@ public static class StarCalculator
                 ? constInfo.type
                 : LinkType.NO_LINK_TYPE;
 
+#if STARGATTO_PDF
+            //avoid ASTERISM and GEOMETRY in STARGATTO_PDF
+            if (linkType != LinkType.CONSTELLATION)
+                continue;
+#endif
+
             if (!startStar.IsVisible && !endStar.IsVisible && linkType != LinkType.GEOMETRY)
                 continue;
 

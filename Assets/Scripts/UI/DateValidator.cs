@@ -9,7 +9,7 @@ public class DateValidator : MonoBehaviour
     private const string format = "dd/MM/yyyy";
 
     public DateTime validatedDate { get; private set; }
-    public Action OnDateSuccessfullyValidated;
+    public Action OnDateSuccessfullyValidated = null!;
     public AppLanguage currentLanguage { get; set;}
 
     public bool hasValidDate { get; private set; } = false;

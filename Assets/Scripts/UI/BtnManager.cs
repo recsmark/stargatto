@@ -137,7 +137,7 @@ public class BtnManager : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private void UpdatePanel()
     {
-        bool ita = UIManager.Instance.CurrentLanguage == AppLanguage.Italian;
+        bool ita = (UIManager.Instance?.CurrentLanguage ?? AppLanguage.Italian) == AppLanguage.Italian;
         tootltipText.text = ita ? itaText : engText;
     }
 
