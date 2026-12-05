@@ -1,0 +1,314 @@
+#define USE_AZIMUTHAL_EQUIDISTANT
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+public struct ProjectedStarData
+{
+    public uint Id;
+    public string Prefix;
+    public Vector3 LocalPosition;
+    public float Scale;
+    public float Magnitude;
+    public Color Color;
+    public bool IsVisible;
+    public bool IsPlanet;
+}
+
+public struct ProjectedLineData
+{
+    public string Identifier;
+    public uint StartId;
+    public uint EndId;
+    public Vector3 ShortenedStart;
+    public Vector3 ShortenedEnd;
+    public LinkType Type;
+    public Color DefaultColor;
+}
+
+public class SkyProjectionResult
+{
+    public Dictionary<uint, ProjectedStarData> Stars { get; } = new();
+    public List<ProjectedLineData> Lines { get; } = new();
+    public int TotalConstellations { get; set; }
+    public int TotalStars { get; set; }
+    public int TotalVisibleStars => Stars.Count;
+}
+
+public static class StarCalculator
+{
+    private static readonly ColorCalculator.ColorHelland PaletteHelland = new();
+
+    public static Matrix4x4 CalculateLocalTransformation(float lat, float lst, bool absoluteProjection)
+    {
+        if (absoluteProjection)
+            return Matrix4x4.identity;
+
+        // abs value since unified LST changes sign when latitude < 0
+        float lstDeg = Mathf.Abs(lst * 15f);
+        float dec0Rad = lat * Mathf.Deg2Rad;
+        float ra0Rad = lstDeg * Mathf.Deg2Rad;
+
+        Vector3 zenithDir = new Vector3(
+            Mathf.Cos(dec0Rad) * Mathf.Cos(ra0Rad),
+            Mathf.Cos(dec0Rad) * Mathf.Sin(ra0Rad),
+            Mathf.Sin(dec0Rad)
+        );
+
+        Vector3 eastDir = new Vector3(
+            -Mathf.Sin(ra0Rad),
+             Mathf.Cos(ra0Rad),
+             0f
+        );
+
+        Vector3 northDir = new Vector3(
+            -Mathf.Sin(dec0Rad) * Mathf.Cos(ra0Rad),
+            -Mathf.Sin(dec0Rad) * Mathf.Sin(ra0Rad),
+             Mathf.Cos(dec0Rad)
+        );
+
+        Matrix4x4 rmat = new Matrix4x4();
+        rmat.SetRow(0, eastDir);
+        rmat.SetRow(1, northDir);
+        rmat.SetRow(2, zenithDir);
+        rmat.SetRow(3, new Vector4(0, 0, 0, 1));
+        return rmat;
+    }
+
+    public static SkyProjectionResult CalculateSky(
+        StarDatabaseLoader db,
+        float currLat,
+        float lst,
+        double jDate,
+        float projectionScale,
+        bool absoluteProjection,
+        float maxNakedEyeMagnitude = 5.5f,
+        float minStarRadius = 0.1f,
+        float maxStarRadius = 1.0f,
+        float shrinkMargin = 0.8f,
+        Color? normalColor = null,
+        Color? glowColor = null)
+    {
+        var result = new SkyProjectionResult();
+        Matrix4x4 rmat = CalculateLocalTransformation(currLat, lst, absoluteProjection);
+        ProjectionType type = absoluteProjection ? ProjectionType.STHEREOGRAPHIC : ProjectionType.EQ_AZIMUTHAL;
+
+        // Stars
+        foreach (Star star in db.pointDict.Values.OfType<Star>())
+        {
+            if (TryProjectPoint(star, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
+                maxNakedEyeMagnitude, minStarRadius, maxStarRadius, out var projected))
+            {
+                result.Stars.Add(projected.Id, projected);
+            }
+        }
+
+        // Planets
+        Planet earth = db.pointDict.Values.OfType<Planet>().FirstOrDefault(p => p.engName == "Earth");
+        if (earth != null)
+        {
+            earth.UpdatePos(Vector3.zero, jDate);
+
+            foreach (Planet planet in db.pointDict.Values.OfType<Planet>().Where(p => p.engName != "Earth"))
+            {
+                planet.UpdatePos(earth.pos, jDate);
+                if (TryProjectPoint(planet, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
+                    maxNakedEyeMagnitude, minStarRadius, maxStarRadius, out var projected))
+                {
+                    result.Stars.Add(projected.Id, projected);
+                }
+            }
+        }
+
+        result.TotalConstellations = db.constellationDict.Count;
+        result.TotalStars = db.pointDict.Values.OfType<Star>().Count();
+
+        // Lines
+        Color normCol = normalColor ?? new Color(0.2f, 0.6f, 1.0f, 0.4f);
+        Color glowCol = glowColor ?? new Color(0.8f, 0.9f, 1.0f, 0.9f);
+
+        foreach (var link in db.linkList)
+        {
+            if (!result.Stars.TryGetValue(link.startId, out var startStar) ||
+                !result.Stars.TryGetValue(link.endId, out var endStar))
+                continue;
+
+            LinkType linkType = db.constellationDict.TryGetValue(link.identifier, out var constInfo)
+                ? constInfo.type
+                : LinkType.NO_LINK_TYPE;
+
+            if (!startStar.IsVisible && !endStar.IsVisible && linkType != LinkType.GEOMETRY)
+                continue;
+
+            Vector3 direction = endStar.LocalPosition - startStar.LocalPosition;
+            float shrink = Mathf.Min(direction.magnitude * 0.25f, shrinkMargin);
+            Vector3 versor = direction.normalized;
+
+            result.Lines.Add(new ProjectedLineData
+            {
+                Identifier = link.identifier,
+                StartId = link.startId,
+                EndId = link.endId,
+                ShortenedStart = startStar.LocalPosition + (versor * shrink),
+                ShortenedEnd = endStar.LocalPosition - (versor * shrink),
+                Type = linkType,
+                DefaultColor = DetermineColor(db, link.identifier, normCol, glowCol, false)
+            });
+        }
+
+        return result;
+    }
+
+    private static bool TryProjectPoint(
+        SkyObject point,
+        float currLat,
+        double jDate,
+        ProjectionType type,
+        Matrix4x4 rmat,
+        float projectionScale,
+        bool absoluteProjection,
+        float maxNakedEyeMagnitude,
+        float minStarRadius,
+        float maxStarRadius,
+        out ProjectedStarData data)
+    {
+        data = default;
+        string prefix;
+        Color objColor;
+        bool isPlanet = false;
+
+        switch (point)
+        {
+            case Star star:
+                if (!star.mainStar) return false;
+                prefix = "Star_";
+                objColor = CalculateStarColor(point.colorIndex);
+#if DEBUG
+                if (star.binCount > 0) objColor = Color.green;
+#endif
+                point.UpdatePos(jDate);
+                break;
+
+            case Planet:
+                prefix = "Planet_";
+                objColor = Color.magenta;
+                isPlanet = true;
+                break;
+
+            default:
+                return false;
+        }
+
+        float raRad = point.ra * 15f * Mathf.Deg2Rad;
+        float decRad = point.dec * Mathf.Deg2Rad;
+
+        Vector3 starC = new Vector3(
+            Mathf.Cos(decRad) * Mathf.Cos(raRad),
+            Mathf.Cos(decRad) * Mathf.Sin(raRad),
+            Mathf.Sin(decRad)
+        );
+
+        float projectedX;
+        float projectedY;
+
+#if USE_AZIMUTHAL_EQUIDISTANT
+        if (type == ProjectionType.EQ_AZIMUTHAL)
+        {
+            starC = rmat.MultiplyPoint3x4(starC);
+            float zenithDistanceNormalized = Mathf.Acos(starC.z) * 2f / Mathf.PI;
+            float angleOnPlane = Mathf.Atan2(starC.y, starC.x);
+
+            projectedX = -Mathf.Sign(currLat) * zenithDistanceNormalized * Mathf.Cos(angleOnPlane);
+            projectedY = Mathf.Sign(currLat) * zenithDistanceNormalized * Mathf.Sin(angleOnPlane);
+        }
+        else
+#else
+        if (!rmat.isIdentity)
+        {
+            starC = rmat.MultiplyPoint3x4(starC);
+        }
+#endif
+        {
+            float denominator = (currLat >= 0 || !absoluteProjection)
+                ? 1f + starC.z
+                : 1f - starC.z;
+
+            if (denominator < 0.0001f) return false;
+
+            projectedX = -Mathf.Sign(currLat) * starC.x / denominator;
+            projectedY = starC.y / denominator;
+        }
+
+        data = new ProjectedStarData
+        {
+            Id = point.id,
+            Prefix = prefix,
+            LocalPosition = new Vector3(projectedX * projectionScale, projectedY * projectionScale, -point.mag),
+            Scale = CalculateStarScale(point.mag, maxNakedEyeMagnitude, minStarRadius, maxStarRadius),
+            Magnitude = point.mag,
+            Color = objColor,
+            IsVisible = type == ProjectionType.STHEREOGRAPHIC || starC.z >= 0f,
+            IsPlanet = isPlanet
+        };
+
+        return true;
+    }
+
+
+    //Vector2 CalcolaIntersection2D(Vector2 visiblePoint, Vector2 notVisibilePoint, Vector2 center, float radius)
+    //{
+    //    Vector2 d = notVisibilePoint - visiblePoint;
+    //
+    //    // from center to visible point
+    //    Vector2 f = visiblePoint - center;
+    //
+    //    // solving a*t^2 + b*t + c = 0 to find intersection
+    //    float a = Vector2.Dot(d, d);
+    //    float b = 2f * Vector2.Dot(f, d);
+    //    float c = Vector2.Dot(f, f) - (radius * radius);
+    //
+    //    float deltaSq = (b * b) - (4f * a * c);
+    //
+    //    if (deltaSq < 0)
+    //    {
+    //        // no intersection
+    //        return visiblePoint;
+    //    }
+    //
+    //    delta = Mathf.Sqrt(deltaSq);
+    //    float t1 = (-b - delta) / (2f * a);
+    //    float t2 = (-b + delta) / (2f * a);
+    //
+    //    // the only intersection is 0 < t < 1
+    //    float t = (t1 >= 0f && t1 <= 1f) ? t1 : t2;
+    //    return visiblePoint + (d * t);
+    //}
+
+    public static Color CalculateStarColor(float bvIndex) => PaletteHelland.bv2rgb(bvIndex);
+
+    public static float CalculateStarScale(float magnitude, float maxNakedEyeMagnitude, float minStarRadius, float maxStarRadius)
+    {
+        float normalizedMag = Mathf.InverseLerp(maxNakedEyeMagnitude, -1.5f, magnitude);
+        return Mathf.Lerp(minStarRadius, maxStarRadius, normalizedMag);
+    }
+
+    public static Color DetermineColor(StarDatabaseLoader db, string constId, Color normalColor, Color glowColor, bool isGlowing = false)
+    {
+        if (!db.constellationDict.TryGetValue(constId, out var info))
+            return Color.clear;
+
+        if (info.color != Color.clear)
+            return isGlowing ? Color.Lerp(info.color, Color.white, 0.4f) : info.color;
+
+        return info.type switch
+        {
+            LinkType.NO_LINK_TYPE => Color.clear,
+            LinkType.CONSTELLATION => isGlowing ? glowColor : normalColor,
+            LinkType.ASTERISM => isGlowing ? Color.magenta : Color.red,
+            LinkType.GEOMETRY => isGlowing ? Color.yellow : Color.green,
+            _ => Color.clear
+        };
+    }
+}

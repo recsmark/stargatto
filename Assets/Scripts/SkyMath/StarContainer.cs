@@ -33,7 +33,7 @@ public static class SiderealMath
         double lst = (gmst + longitude) / 360 * 24; //local sidereal time
 
         // 5. Normalize in range 0..24h
-        lst = lst % 24.0;
+        lst %= 24.0;
         if (lst < 0)
         {
             lst += 24.0;
@@ -101,8 +101,8 @@ public class StarContainer : MonoBehaviour
     private float currLatitude = initLatitude;
     private float currLongitude = initLongitude;
 
-    public DateValidator dateValidator;
-    public LocationValidator locationValidator;
+    public DateValidator dateValidator = null!;
+    public LocationValidator locationValidator = null!;
 
     private bool rotationEnabled = true;
 
@@ -152,8 +152,8 @@ public class StarContainer : MonoBehaviour
 
     public void SetNewDate()
     {
-        currLatitude = locationValidator.currentLatitude; 
-        currLongitude = locationValidator.currentLongitude;
+        currLatitude = locationValidator?.currentLatitude ?? initLatitude; 
+        currLongitude = locationValidator?.currentLongitude ?? initLongitude;
 
         DateTime dateRef = dateValidator?.GetDate() ?? DateTime.UtcNow;
         DateTime utcTime = DateTime.UtcNow;
