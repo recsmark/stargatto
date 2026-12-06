@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -176,6 +177,42 @@ public class ColorCalculator
                 result = result * a + coeffs[i];
             }
             return result;
+        }
+    }
+
+    public class PlanetColor
+    {
+        // White point for Sun,Johnson photometric system (Mallama et al. 2017)
+        private const double SunBV = 0.65;
+        private const double SunVR = 0.54;
+
+        // Convert (B-V, V-R) in un RGB color space in Unity.
+        public static Color EvalColorIndices(double bv, double vr)
+        {
+            const double sFactor = 2.0; //saturation factor > 1 to enhance colors (e.g. Mars red)
+            // Exceeding values with respect to Sun
+            double dBV = (bv - SunBV) * sFactor;
+            double dVR = (vr - SunVR) * sFactor;
+
+            double r = Math.Pow(10.0, 0.4 * dVR);
+            double g = 1.0;
+            double b = Math.Pow(10.0, -0.4 * dBV);
+
+            // Normalizing on the greater values
+            double max = Math.Max(r, Math.Max(g, b));
+             Color linearColor = new Color((float)(r / max), (float)(g / max), (float)(b / max), 1f);
+#if UNITY_5_3_OR_NEWER
+            // QualitySettings.activeColorSpace is in Player Settings
+            return QualitySettings.activeColorSpace == ColorSpace.Gamma ? linearColor.gamma : linearColor;
+#else
+            return linearColor;
+#endif
+
+        }
+
+        public Color bv2rgb(float bv, float vr)
+        {
+            return EvalColorIndices(bv, vr);
         }
     }
 }

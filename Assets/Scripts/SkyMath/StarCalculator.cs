@@ -40,6 +40,7 @@ public class SkyProjectionResult
 public static class StarCalculator
 {
     private static readonly ColorCalculator.ColorHelland PaletteHelland = new();
+    private static readonly ColorCalculator.PlanetColor PalettePlanet = new();
 
     public static Matrix4x4 CalculateLocalTransformation(float lat, float lst, bool absoluteProjection)
     {
@@ -214,17 +215,18 @@ public static class StarCalculator
 #if DEBUG
                 if (star.binCount > 0) objColor = Color.green;
 #endif
-                point.UpdatePos(jDate);
+                star.UpdatePos(jDate);
                 break;
 
-            case Planet:
+            case Planet planet:
                 prefix = "Planet_";
-#if !DEBUG
+#if DEBUG
                 //missing proper color adjustment on VR for planets
-                objColor = CalculateStarColor(point.colorIndexBV);
+                objColor = CalculatePlanetColor(planet.colorIndexBV, planet.colorIndexVR);
 #else
                 objColor = Color.magenta;
 #endif
+                planet.UpdatePos(jDate);
                 isPlanet = true;
                 break;
 
@@ -318,6 +320,7 @@ public static class StarCalculator
     //}
 
     public static Color CalculateStarColor(float bvIndex) => PaletteHelland.bv2rgb(bvIndex);
+    public static Color CalculatePlanetColor(float bvIndex, float vrIndex) => PalettePlanet.bv2rgb(bvIndex, vrIndex);
 
     public static float CalculateStarScale(float magnitude, float maxNakedEyeMagnitude, float minStarRadius, float maxStarRadius)
     {

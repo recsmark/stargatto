@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using static ColorCalculator;
-using static UnityEditor.ShaderData;
 using static UniversalConst;
 
 public static class UniversalConst
