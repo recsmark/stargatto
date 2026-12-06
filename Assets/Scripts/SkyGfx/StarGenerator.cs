@@ -36,6 +36,8 @@ public class StarGenerator : MonoBehaviour
     public Material geometryMaterial;
     Material lineBaseMaterial;
 
+    private PlanetHighlighter _planetHighlighter;
+
     // 3 states for line colors
     public Color hiddenColor = new(0.2f, 0.6f, 1.0f, 0f);   // Alpha 0 = Invisible
     public Color normalColor = new(0.2f, 0.6f, 1.0f, 0.4f); // Normal
@@ -49,6 +51,7 @@ public class StarGenerator : MonoBehaviour
 
     private bool isPolluted = false;
     private bool reveal = false;
+    private bool geometryReveal = false;
 
     // Stars
     private Dictionary<uint, GameObject> instantiatedStars = new Dictionary<uint, GameObject>();
@@ -74,6 +77,7 @@ public class StarGenerator : MonoBehaviour
     private bool absoluteProjection = true; 
 
     public bool skyRevealed => reveal;
+    public bool geomRevealed => geometryReveal;
 
     void Start()
     {
@@ -90,6 +94,15 @@ public class StarGenerator : MonoBehaviour
 
         if (dateValidator != null)
             dateValidator.OnDateSuccessfullyValidated += RecalcSky;
+    }
+
+    private void Awake()
+    {
+        GameObject highlighterGo = new GameObject("PlanetHighlighter");
+        highlighterGo.transform.SetParent(transform, false);
+
+        _planetHighlighter = highlighterGo.AddComponent<PlanetHighlighter>();
+        _planetHighlighter.SetStarContainer(starContainer);
     }
 
     public void ToggleProjection()
@@ -219,7 +232,7 @@ public class StarGenerator : MonoBehaviour
         if (skyRevealed)
         {
             reveal = false;
-            ToggleReveal();
+            ToggleLineReveal();
         }            
     }
 
@@ -259,7 +272,7 @@ public class StarGenerator : MonoBehaviour
 
     void DrawStars(SkyProjectionResult sky)
     {
-        foreach (var s in sky.Stars.Values)
+        foreach (var s in sky.SkyPoints.Values)
         {
             GenerateProjectedPoint(s);
         }
@@ -268,18 +281,18 @@ public class StarGenerator : MonoBehaviour
         CustomLogger.Log($"Generazione completata: {totalVisiblelStars} stelle create a schermo.");
     }
 
-    void GenerateProjectedPoint(ProjectedStarData point)
+    void GenerateProjectedPoint(ProjectedPointData point)
     {
-        GameObject newStar = Instantiate(starPrefab, starContainer);
-        newStar.transform.localPosition = point.LocalPosition;
-        newStar.transform.localScale = new Vector3(point.Scale, point.Scale, 1f);
-        newStar.name = $"{point.Prefix}{point.Id}";
+        GameObject newPoint = Instantiate(starPrefab, starContainer);
+        newPoint.transform.localPosition = point.LocalPosition;
+        newPoint.transform.localScale = new Vector3(point.Scale, point.Scale, 1f);
+        newPoint.name = $"{point.Prefix}{point.Id}";
 
         if (point.IsVisible)
         {
-            SpriteRenderer starRenderer = newStar.GetComponent<SpriteRenderer>();
+            SpriteRenderer starRenderer = newPoint.GetComponent<SpriteRenderer>();
             if (starMatReference != null) starRenderer.sharedMaterial = starMatReference;
-            CircleCollider2D collider = newStar.AddComponent<CircleCollider2D>();
+            CircleCollider2D collider = newPoint.AddComponent<CircleCollider2D>();
             if (starRenderer != null)
             {
                 starRenderer.sortingOrder = 1;
@@ -289,10 +302,10 @@ public class StarGenerator : MonoBehaviour
         }
         else
         {
-            newStar.SetActive(false);
+            newPoint.SetActive(false);
         }
 
-        instantiatedStars.Add(point.Id, newStar);
+        instantiatedStars.Add(point.Id, newPoint);
     }
 
     void DrawConstellations(SkyProjectionResult sky)
@@ -337,9 +350,9 @@ public class StarGenerator : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         uint hr1 = (database.pointDict[line.StartId] as Star)?.hr ?? 0;
         uint hr2 = (database.pointDict[line.EndId] as Star)?.hr ?? 0;
-        GameObject lineObj = new GameObject($"Line_{line.Identifier}_{hr1}_{hr2}");
+        GameObject lineObj = new GameObject($"{GameConst.linePrefix}{line.Identifier}_{hr1}_{hr2}");
 #else
-    GameObject lineObj = new GameObject($"Line_{line.Identifier}_{line.StartId}_{line.EndId}");
+    GameObject lineObj = new GameObject($"{GameConst.linePrefix}{line.Identifier}_{line.StartId}_{line.EndId}");
 #endif
         lineObj.transform.SetParent(starContainer);
         lineObj.transform.localPosition = Vector3.zero;
@@ -433,7 +446,7 @@ public class StarGenerator : MonoBehaviour
             if (startMag > pollutionThreshold || endMag > pollutionThreshold)
             {
                 // Search by its unique name
-                Transform lineTransform = starContainer.Find($"Line_{link.identifier}_{link.startId}_{link.endId}");
+                Transform lineTransform = starContainer.Find($"{GameConst.linePrefix}{link.identifier}_{link.startId}_{link.endId}");
                 if (lineTransform != null)
                 {
                     lineTransform.gameObject.SetActive(!isPolluted);
@@ -465,29 +478,70 @@ public class StarGenerator : MonoBehaviour
         };
     }
 
-    public void ToggleReveal()
+    public void ToggleLineReveal()
+    {
+        //geometry can't be discovered or uncovered
+        LinkType[] filter = { LinkType.CONSTELLATION, LinkType.ASTERISM };
+        ToggleReveal(ref reveal, filter);
+    }
+
+    public void ToggleGeometryReveal()
+    {
+        ToggleReveal(ref geometryReveal, LinkType.GEOMETRY);
+    }
+
+    public void ToggleReveal(ref bool visibility, params LinkType[] allowedTypes)
+    {
+        if (allowedTypes is null)
+        {
+            throw new ArgumentNullException(nameof(allowedTypes));
+        }
+
+        if (!skyGenerated) return;
+
+        visibility = !visibility;
+
+            foreach (var constId in database.constellationDict.Keys)
+            {
+                //if (database.constellationDict[constId].type == LinkType.GEOMETRY)
+                //    continue;
+                if (!allowedTypes.Contains(database.constellationDict[constId].type))
+                    continue;
+
+                if (constellationLines.ContainsKey(constId))
+                {
+                    Color targetColor = hiddenColor;
+                    if (visibleConstellations.Contains(constId) || visibility)
+                        targetColor = DetermineColor(constId);
+
+                    foreach (LineRenderer lr in constellationLines[constId])
+                    {
+                        lr.startColor = targetColor;
+                        lr.endColor = targetColor;
+                    }
+                }
+            }
+    }
+
+    public void HighlightPlanets()
+    {
+        _planetHighlighter?.HighlightPlanetsTemporarily();
+    }
+
+    public void UnReveal()
     {
         if (!skyGenerated) return;
 
-        reveal = !skyRevealed;
+        reveal = false; //!
         foreach (var constId in database.constellationDict.Keys)
         {
             //geometry can't be discovered or uncovered
             if (database.constellationDict[constId].type == LinkType.GEOMETRY)
                 continue;
 
-            if (constellationLines.ContainsKey(constId))
-            {
-                Color targetColor = hiddenColor;  
-                if (visibleConstellations.Contains(constId)  || skyRevealed)
-                    targetColor = DetermineColor(constId);
-
-                foreach (LineRenderer lr in constellationLines[constId])
-                {
-                    lr.startColor = targetColor;
-                    lr.endColor = targetColor;
-                }
-            }
+            bool flag = SetConstellatioHidden(constId);
+            if (flag)
+                visibleConstellations.Remove(constId); // Marked as not visible
         }
     }
 

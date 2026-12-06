@@ -20,6 +20,14 @@ public static class UniversalConst
     }
 }
 
+public static class GameConst
+{
+    public static readonly string starPrefix = "Star_";
+    public static readonly string planetPrefix = "Planet_";
+    public static readonly string linePrefix = "Line_";
+    public static readonly string haloPrefix = "Halo_";
+}
+
 public enum ProjectionType { STHEREOGRAPHIC = 0, EQ_AZIMUTHAL = 1 }
 
 public enum LinkType

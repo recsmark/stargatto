@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-public struct ProjectedStarData
+public struct ProjectedPointData
 {
     public uint Id;
     public string Prefix;
@@ -30,11 +30,10 @@ public struct ProjectedLineData
 
 public class SkyProjectionResult
 {
-    public Dictionary<uint, ProjectedStarData> Stars { get; } = new();
+    public Dictionary<uint, ProjectedPointData> SkyPoints { get; } = new();
     public List<ProjectedLineData> Lines { get; } = new();
     public int TotalConstellations { get; set; }
     public int TotalStars { get; set; }
-    public int TotalVisibleStars => Stars.Count;
 }
 
 public static class StarCalculator
@@ -120,7 +119,7 @@ public static class StarCalculator
             if (TryProjectPoint(star, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
                 maxNakedEyeMagnitude, minStarRadius, maxStarRadius, out var projected))
             {
-                result.Stars.Add(projected.Id, projected);
+                result.SkyPoints.Add(projected.Id, projected);
             }
         }
 
@@ -137,7 +136,7 @@ public static class StarCalculator
                 if (TryProjectPoint(planet, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
                     maxNakedEyeMagnitude, minStarRadius, maxStarRadius, out var projected))
                 {
-                    result.Stars.Add(projected.Id, projected);
+                    result.SkyPoints.Add(projected.Id, projected);
                 }
             }
         }
@@ -152,8 +151,8 @@ public static class StarCalculator
 
         foreach (var link in db.linkList)
         {
-            if (!result.Stars.TryGetValue(link.startId, out var startStar) ||
-                !result.Stars.TryGetValue(link.endId, out var endStar))
+            if (!result.SkyPoints.TryGetValue(link.startId, out var startStar) ||
+                !result.SkyPoints.TryGetValue(link.endId, out var endStar))
                 continue;
 
             LinkType linkType = db.constellationDict.TryGetValue(link.identifier, out var constInfo)
@@ -199,7 +198,7 @@ public static class StarCalculator
         float maxNakedEyeMagnitude,
         float minStarRadius,
         float maxStarRadius,
-        out ProjectedStarData data)
+        out ProjectedPointData data)
     {
         data = default;
         string prefix;
@@ -210,7 +209,7 @@ public static class StarCalculator
         {
             case Star star:
                 if (!star.mainStar) return false;
-                prefix = "Star_";
+                prefix = GameConst.starPrefix;
                 objColor = CalculateStarColor(point.colorIndexBV);
 #if DEBUG
                 if (star.binCount > 0) objColor = Color.green;
@@ -219,7 +218,7 @@ public static class StarCalculator
                 break;
 
             case Planet planet:
-                prefix = "Planet_";
+                prefix = GameConst.planetPrefix;
 #if DEBUG
                 //missing proper color adjustment on VR for planets
                 objColor = CalculatePlanetColor(planet.colorIndexBV, planet.colorIndexVR);
@@ -274,7 +273,7 @@ public static class StarCalculator
             projectedY = starC.y / denominator;
         }
 
-        data = new ProjectedStarData
+        data = new ProjectedPointData
         {
             Id = point.id,
             Prefix = prefix,

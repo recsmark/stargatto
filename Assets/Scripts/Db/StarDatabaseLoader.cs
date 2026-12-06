@@ -139,7 +139,6 @@ public class StarDatabaseLoader
                             info.color = tempColor;
                     }
 
-
                     constellationDict.Add(info.id, info);
                 }
                 CustomLogger.Log($"[DB-R] lettura costellazioni: {constellationDict.Count}");

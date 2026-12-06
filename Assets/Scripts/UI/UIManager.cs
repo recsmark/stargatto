@@ -221,7 +221,7 @@ public class UIManager : MonoBehaviour
             {
                 if (starGenerator != null)
                 {
-                    starGenerator.ToggleReveal();
+                    starGenerator.ToggleLineReveal();
                 }
             }
         }
@@ -232,6 +232,36 @@ public class UIManager : MonoBehaviour
                 if (starGenerator != null)
                 {
                     starGenerator.GridReveal();
+                }
+            }
+        }
+        else if (Input.GetKeyDown(KeyCode.P))
+        {
+            if (!isHelpOpen && !isInMenu)
+            {
+                if (starGenerator != null)
+                {
+                    starGenerator.HighlightPlanets();
+                }
+            }
+        }
+        else if (Input.GetKeyDown(KeyCode.U))
+        {
+            if (!isHelpOpen && !isInMenu)
+            {
+                if (starGenerator != null)
+                {
+                    starGenerator.UnReveal();
+                }
+            }
+        }
+        else if (Input.GetKeyDown(KeyCode.L))
+        {
+            if (!isHelpOpen && !isInMenu)
+            {
+                if (starGenerator != null)
+                {
+                    starGenerator.ToggleGeometryReveal();
                 }
             }
         }

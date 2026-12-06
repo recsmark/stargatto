@@ -82,7 +82,7 @@ public class SkyInteractionManager : MonoBehaviour
             string objName = priorityHit.gameObject.name;
             //CustomLogger.Log($"[RAYCAST] Ho toccato: {objName}");
 
-            if (objName.StartsWith("Star_") || objName.StartsWith("Planet_"))
+            if (objName.StartsWith(GameConst.starPrefix) || objName.StartsWith(GameConst.planetPrefix))
             {
                 // Get star ID from name (es: from "Star_123" to "123") ...
                 uint starId = uint.Parse(objName.Split('_')[1]);
@@ -116,7 +116,7 @@ public class SkyInteractionManager : MonoBehaviour
 
                 }
             }
-            else if (objName.StartsWith("Line_"))
+            else if (objName.StartsWith(GameConst.linePrefix))
             {
                 // Get constellation ID from name (es: from "Line_Ori" to "Ori") ..
                 string constId = objName.Split('_')[1];
