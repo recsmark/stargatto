@@ -15,11 +15,16 @@ public class SiderealTimes
 
 public static class SiderealMath
 {
-    public static SiderealTimes CalculateLocalSiderealAngle(float longitude, DateTime refUtcDate)
+    public static SiderealTimes CalculateLocalSiderealAngle(float longitude, DateTime refUtcDate, bool completeTime)
     {
         // 1. Add UTC time to ref date from UI input
-        DateTime localTime = DateTime.UtcNow;
-        DateTime utcTime = refUtcDate.Date + localTime.TimeOfDay;
+        TimeSpan localTime = DateTime.UtcNow.TimeOfDay;
+        if (completeTime)
+        {
+            localTime = refUtcDate.TimeOfDay;
+        }
+            
+        DateTime utcTime = refUtcDate.Date + localTime;
 
         // 2. Calc days from J2000 Epoch
         double daysSinceJ2000 = GetDaysSinceJ2000(utcTime);
@@ -104,10 +109,10 @@ public class TimeCalcs
         _UTC_rotated = 0f;
     }
 
-    public void Apply(DateTime dateRef, bool absolute)
+    public void Apply(DateTime dateRef, bool absolute, bool completeTime = false)
     {
         // The sign of LST is inverted for the Southern Hemisphere to account for the mirrored stereographic projection.
-        SiderealTimes output = SiderealMath.CalculateLocalSiderealAngle(CurrLongitude, dateRef);
+        SiderealTimes output = SiderealMath.CalculateLocalSiderealAngle(CurrLongitude, dateRef, completeTime);
         float latSign = Mathf.Sign(CurrLatitude);
 
         _initialRotationHour = latSign * output.LST;

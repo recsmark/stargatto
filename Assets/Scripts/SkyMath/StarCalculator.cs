@@ -84,20 +84,38 @@ public static class StarCalculator
         double jDate,
         float projectionScale,
         bool absoluteProjection,
+        bool starinConstOnly = false,
         float maxNakedEyeMagnitude = 5.5f,
         float minStarRadius = 0.1f,
         float maxStarRadius = 1.0f,
         float shrinkMargin = 0.8f,
         Color? normalColor = null,
-        Color? glowColor = null)
+        Color? glowColor = null
+        )
     {
         var result = new SkyProjectionResult();
         Matrix4x4 rmat = CalculateLocalTransformation(currLat, lst, absoluteProjection);
         ProjectionType type = absoluteProjection ? ProjectionType.STHEREOGRAPHIC : ProjectionType.EQ_AZIMUTHAL;
 
+        HashSet<uint> linkedStarIds = null!;
+        if (starinConstOnly)
+        {
+            linkedStarIds = new HashSet<uint>();
+            foreach (var link in db.linkList)
+            {
+                linkedStarIds.Add(link.startId);
+                linkedStarIds.Add(link.endId);
+            }
+        }
+
         // Stars
         foreach (Star star in db.pointDict.Values.OfType<Star>())
         {
+            if (linkedStarIds != null && !linkedStarIds.Contains(star.id))
+            {
+                continue; //do not draw any star not linked in a constellations
+            }
+
             if (TryProjectPoint(star, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
                 maxNakedEyeMagnitude, minStarRadius, maxStarRadius, out var projected))
             {
@@ -105,8 +123,9 @@ public static class StarCalculator
             }
         }
 
+#nullable enable
         // Planets
-        Planet earth = db.pointDict.Values.OfType<Planet>().FirstOrDefault(p => p.engName == "Earth");
+        Planet? earth = db.pointDict.Values.OfType<Planet>().FirstOrDefault(p => p.engName == "Earth");
         if (earth != null)
         {
             earth.UpdatePos(Vector3.zero, jDate);
@@ -121,6 +140,7 @@ public static class StarCalculator
                 }
             }
         }
+#nullable restore
 
         result.TotalConstellations = db.constellationDict.Count;
         result.TotalStars = db.pointDict.Values.OfType<Star>().Count();
