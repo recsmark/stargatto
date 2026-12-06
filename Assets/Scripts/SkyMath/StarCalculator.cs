@@ -210,7 +210,7 @@ public static class StarCalculator
             case Star star:
                 if (!star.mainStar) return false;
                 prefix = "Star_";
-                objColor = CalculateStarColor(point.colorIndex);
+                objColor = CalculateStarColor(point.colorIndexBV);
 #if DEBUG
                 if (star.binCount > 0) objColor = Color.green;
 #endif
@@ -219,7 +219,12 @@ public static class StarCalculator
 
             case Planet:
                 prefix = "Planet_";
+#if !DEBUG
+                //missing proper color adjustment on VR for planets
+                objColor = CalculateStarColor(point.colorIndexBV);
+#else
                 objColor = Color.magenta;
+#endif
                 isPlanet = true;
                 break;
 

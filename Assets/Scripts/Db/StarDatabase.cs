@@ -203,6 +203,9 @@ public class StarDatabase: MonoBehaviour
         const string idStr = "Id"; //also, ENG name
         const string descrStr = "Descr";
         const string nameStr = "Nome";
+        const string aMagStr = "absMag";
+        const string bvStr = "bv"; //color index (BV)
+        const string vrStr = "vr"; //color index (VR)
         const string aStr = "a"; const string aStr_dot = "a_dot";
         const string eStr = "e"; const string eStr_dot = "e_dot";
         const string iStr = "I"; const string iStr_dot = "I_dot";
@@ -220,6 +223,9 @@ public class StarDatabase: MonoBehaviour
             { idStr, -1 },
             { descrStr, -1 },
             { nameStr, -1 },
+            { aMagStr, -1 },
+            { bvStr, -1 },
+            { vrStr, -1 },
             { aStr, -1 }, { aStr_dot, -1 },
             { eStr, -1 }, { eStr_dot, -1 },
             { iStr, -1 }, { iStr_dot, -1 },
@@ -236,6 +242,9 @@ public class StarDatabase: MonoBehaviour
         public int id => indices[idStr];
         public int descr => indices[descrStr];
         public int name => indices[nameStr];
+        public int aMag => indices[aMagStr];
+        public int bv => indices[bvStr];
+        public int vr => indices[vrStr];
         public int a => indices[aStr]; public int a_dot => indices[aStr_dot];
         public int e => indices[eStr]; public int e_dot => indices[eStr_dot];
         public int i => indices[iStr]; public int i_dot => indices[iStr_dot];
@@ -433,7 +442,7 @@ public class StarDatabase: MonoBehaviour
                 star.dist = float.Parse(data[starIdx.dist], CultureInfo.InvariantCulture);
 
 #endif
-                star.colorIndex = float.Parse(data[starIdx.color], CultureInfo.InvariantCulture);
+                star.colorIndexBV = float.Parse(data[starIdx.color], CultureInfo.InvariantCulture);
                 star.binMain = uint.Parse(data[starIdx.binMain]);
                 star.binInd = byte.Parse(data[starIdx.binInd]);
 
@@ -534,6 +543,9 @@ public class StarDatabase: MonoBehaviour
                     string engName = ObfuscateString(data[planetIdx.id]);
                     string descr = ObfuscateString(data[planetIdx.descr]);
                     string name = ObfuscateString(data[planetIdx.name]);
+                    float absMag = float.Parse(data[planetIdx.aMag], CultureInfo.InvariantCulture);
+                    float bv = float.Parse(data[planetIdx.bv], CultureInfo.InvariantCulture);
+                    float vr = float.Parse(data[planetIdx.vr], CultureInfo.InvariantCulture);
                     double a = double.Parse(data[planetIdx.a], CultureInfo.InvariantCulture);
                     double e = double.Parse(data[planetIdx.e], CultureInfo.InvariantCulture);
                     double i = double.Parse(data[planetIdx.i], CultureInfo.InvariantCulture);
@@ -558,8 +570,11 @@ public class StarDatabase: MonoBehaviour
                     planet.descr = descr;
                     planet.name = name;
                     planet.id = (uint)ushort.MaxValue + p; //id 
-                                                           //TBD MAG !!!
+                    planet.absMag = absMag;  //mag will be calculated in UpdatePos
+                    planet.colorIndexBV = bv;
+                    planet.colorIndexVR = vr;
                     planet.SetOrbitalParamDot(a_dot, e_dot, i_dot, L_dot, w_dot, O_dot);
+                    planet.assignPlanetId(); //from engName
                     planet.SetAdditionalTerms(b, c, s, f);
                     planet.UpdatePos();
 
@@ -710,7 +725,7 @@ public class StarDatabase: MonoBehaviour
                 writer.Write(star.dec);
                 writer.Write(star.dist);
 #endif
-                writer.Write(star.colorIndex);
+                writer.Write(star.colorIndexBV);
                 writer.Write(star.binMain);
                 writer.Write(star.binInd);
                 writer.Write(star.mainStar);
@@ -729,6 +744,9 @@ public class StarDatabase: MonoBehaviour
                 writer.Write(planet.engName);
                 writer.Write(planet.descr);
                 writer.Write(planet.name);
+                writer.Write(planet.absMag);
+                writer.Write(planet.colorIndexBV);
+                writer.Write(planet.colorIndexVR);
                 writer.Write(planet.aJ2000.paramJ2000);
                 writer.Write(planet.eJ2000.paramJ2000);
                 writer.Write(planet.iJ2000.paramJ2000);

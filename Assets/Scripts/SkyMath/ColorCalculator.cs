@@ -150,4 +150,32 @@ public class ColorCalculator
             return color;
         }
     }
+
+    public class PhasePolynomial
+    {
+        // Coefficients: [c0, c1, c2, c3, c4, c5, c6]
+        // P(a) = c0 + c1*a + c2*a^2 + ... + c6*a^6
+        private readonly double[] coeffs;
+        private readonly double minAlpha;
+        private readonly double maxAlpha;
+
+        public PhasePolynomial(double[] coeffs, double minAlpha = 0.0, double maxAlpha = 180.0)
+        {
+            this.coeffs = coeffs;
+            this.minAlpha = minAlpha;
+            this.maxAlpha = maxAlpha;
+        }
+
+        public double Evaluate(double alpha, bool clamp = true)
+        {
+            double a = clamp ? Math.Clamp(alpha, minAlpha, maxAlpha) : alpha;
+
+            double result = 0.0;
+            for (int i = coeffs.Length - 1; i >= 0; i--)
+            {
+                result = result * a + coeffs[i];
+            }
+            return result;
+        }
+    }
 }

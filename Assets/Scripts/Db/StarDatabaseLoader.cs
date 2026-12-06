@@ -53,7 +53,7 @@ public class StarDatabaseLoader
                     float vz = reader.ReadSingle();
                     star.vel = new UnityEngine.Vector3(vx, vy, vz);
 #endif
-                    star.colorIndex = reader.ReadSingle();
+                    star.colorIndexBV = reader.ReadSingle();
                     star.binMain = reader.ReadUInt32();
                     star.binInd = reader.ReadByte();
                     star.mainStar = reader.ReadBoolean();
@@ -75,6 +75,9 @@ public class StarDatabaseLoader
                     string engName = ObfuscateString(reader.ReadString());
                     string descr = ObfuscateString(reader.ReadString());
                     string name = ObfuscateString(reader.ReadString());
+                    float absMag = reader.ReadSingle();
+                    float bv = reader.ReadSingle();
+                    float vr = reader.ReadSingle();
                     double a = reader.ReadDouble();
                     double e = reader.ReadDouble();
                     double i = reader.ReadDouble();
@@ -98,8 +101,11 @@ public class StarDatabaseLoader
                     planet.engName = engName;
                     planet.descr = descr;
                     planet.name = name;
-                    planet.id = pId; //id 
-                    planet.mag = 0f;  //TBD MAG !!!
+                    planet.id = pId; //id
+                    planet.colorIndexBV = bv; //planets bv index from Wikipedia
+                    planet.colorIndexVR = vr;
+                    planet.absMag = absMag;  //planets absolute mag from Wikipedia, mag will be calculated in UpdatePos
+                    planet.assignPlanetId(); //from engName
                     planet.SetOrbitalParamDot(a_dot, e_dot, i_dot, L_dot, w_dot, O_dot);
                     planet.SetAdditionalTerms(b, c, s, f);
 
