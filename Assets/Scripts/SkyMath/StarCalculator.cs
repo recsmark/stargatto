@@ -15,6 +15,7 @@ public struct ProjectedPointData
     public Color Color;
     public bool IsVisible;
     public bool IsPlanet;
+    public string Name;
 }
 
 public struct ProjectedLineData
@@ -84,13 +85,12 @@ public static class StarCalculator
         double jDate,
         float projectionScale,
         bool absoluteProjection,
-        bool starinConstOnly = false,
-        float maxNakedEyeMagnitude = 5.5f,
+        float? magFilter = null, //null == internal call
+        Color? normalColor = null,
+        Color? glowColor = null,
         float minStarRadius = 0.1f,
         float maxStarRadius = 1.0f,
-        float shrinkMargin = 0.8f,
-        Color? normalColor = null,
-        Color? glowColor = null
+        float shrinkMargin = 0.8f
         )
     {
         var result = new SkyProjectionResult();
@@ -98,7 +98,7 @@ public static class StarCalculator
         ProjectionType type = absoluteProjection ? ProjectionType.STHEREOGRAPHIC : ProjectionType.EQ_AZIMUTHAL;
 
         HashSet<uint> linkedStarIds = null!;
-        if (starinConstOnly)
+        if (magFilter != null)
         {
             linkedStarIds = new HashSet<uint>();
             foreach (var link in db.linkList)
@@ -117,7 +117,7 @@ public static class StarCalculator
             }
 
             if (TryProjectPoint(star, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
-                maxNakedEyeMagnitude, minStarRadius, maxStarRadius, out var projected))
+                minStarRadius, maxStarRadius, out var projected))
             {
                 result.SkyPoints.Add(projected.Id, projected);
             }
@@ -134,7 +134,7 @@ public static class StarCalculator
             {
                 planet.UpdatePos(earth.pos, jDate);
                 if (TryProjectPoint(planet, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
-                    maxNakedEyeMagnitude, minStarRadius, maxStarRadius, out var projected))
+                                    minStarRadius, maxStarRadius, out var projected))
                 {
                     result.SkyPoints.Add(projected.Id, projected);
                 }
@@ -172,6 +172,10 @@ public static class StarCalculator
             float shrink = Mathf.Min(direction.magnitude * 0.25f, shrinkMargin);
             Vector3 versor = direction.normalized;
 
+            Color myLineColor = magFilter != null 
+                ? DetermineColor(db, link.identifier, normCol, glowCol, (startStar.Magnitude > magFilter || endStar.Magnitude > magFilter))
+                : DetermineColor(db, link.identifier, normCol, glowCol, false);
+
             result.Lines.Add(new ProjectedLineData
             {
                 Identifier = link.identifier,
@@ -180,7 +184,7 @@ public static class StarCalculator
                 ShortenedStart = startStar.LocalPosition + (versor * shrink),
                 ShortenedEnd = endStar.LocalPosition - (versor * shrink),
                 Type = linkType,
-                DefaultColor = DetermineColor(db, link.identifier, normCol, glowCol, false)
+                DefaultColor = myLineColor    
             });
         }
 
@@ -195,7 +199,6 @@ public static class StarCalculator
         Matrix4x4 rmat,
         float projectionScale,
         bool absoluteProjection,
-        float maxNakedEyeMagnitude,
         float minStarRadius,
         float maxStarRadius,
         out ProjectedPointData data)
@@ -278,11 +281,12 @@ public static class StarCalculator
             Id = point.id,
             Prefix = prefix,
             LocalPosition = new Vector3(projectedX * projectionScale, projectedY * projectionScale, -point.mag),
-            Scale = CalculateStarScale(point.mag, maxNakedEyeMagnitude, minStarRadius, maxStarRadius),
+            Scale = CalculateStarScale(point.mag, minStarRadius, maxStarRadius),
             Magnitude = point.mag,
             Color = objColor,
             IsVisible = type == ProjectionType.STHEREOGRAPHIC || starC.z >= 0f,
-            IsPlanet = isPlanet
+            IsPlanet = isPlanet,
+            Name = point.name
         };
 
         return true;
@@ -321,9 +325,9 @@ public static class StarCalculator
     public static Color CalculateStarColor(float bvIndex) => PaletteHelland.bv2rgb(bvIndex);
     public static Color CalculatePlanetColor(float bvIndex, float vrIndex) => PalettePlanet.bv2rgb(bvIndex, vrIndex);
 
-    public static float CalculateStarScale(float magnitude, float maxNakedEyeMagnitude, float minStarRadius, float maxStarRadius)
+    public static float CalculateStarScale(float magnitude, float minStarRadius, float maxStarRadius)
     {
-        float normalizedMag = Mathf.InverseLerp(maxNakedEyeMagnitude, -1.5f, magnitude);
+        float normalizedMag = Mathf.InverseLerp(UniversalConst.maxNakedEyeMagTresh, -1.5f, magnitude);
         return Mathf.Lerp(minStarRadius, maxStarRadius, normalizedMag);
     }
 

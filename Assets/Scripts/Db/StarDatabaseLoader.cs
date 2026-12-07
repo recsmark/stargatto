@@ -13,6 +13,9 @@ public class StarDatabaseLoader
     public Dictionary<string, ConstellationInfo> constellationDict = new Dictionary<string, ConstellationInfo>();
     public List<StarsLinkItem> linkList = new List<StarsLinkItem>(); //must be a list: couple of lines with the same constellation ID!
 
+    public int TotalStars => pointDict.Values.OfType<Star>().Count();
+    public int TotalConstellations => constellationDict.Values.Count(item => item.type == LinkType.CONSTELLATION);
+
     // --- READING FROM .DAT FILE ---
     public bool LoadFromDat(byte[] fileData)
     {

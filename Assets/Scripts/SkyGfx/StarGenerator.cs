@@ -47,7 +47,6 @@ public class StarGenerator : MonoBehaviour
     public Camera mainCamera;
     public Color normalSkyColor = new(0.01f, 0.02f, 0.05f);  // Normal sky color
     public Color pollutedSkyColor = new(0.1f, 0.15f, 0.25f); // Polluted City sky color
-    public float pollutionThreshold = 3f; // Stelle con magnitudine >
 
     private bool isPolluted = false;
     private bool reveal = false;
@@ -103,6 +102,11 @@ public class StarGenerator : MonoBehaviour
 
         _planetHighlighter = highlighterGo.AddComponent<PlanetHighlighter>();
         _planetHighlighter.SetStarContainer(starContainer);
+
+        if (mainCamera != null)
+        {
+            mainCamera.backgroundColor = normalSkyColor;
+        }
     }
 
     public void ToggleProjection()
@@ -213,9 +217,9 @@ public class StarGenerator : MonoBehaviour
 
         // Calcolo puro delegato a StarCalculator
         SkyProjectionResult sky = StarCalculator.CalculateSky(
-            database.core, latitude, lst, JDate, projectionScale, absoluteProjection, false, //do not filter single stars
-            database.maxNakedEyeMagnitude, minStarRadius, maxStarRadius, shrinkMargin,
-            normalColor, glowColor
+            database.core, latitude, lst, JDate, projectionScale, absoluteProjection, null, //do not filter single stars
+            normalColor, glowColor,
+            minStarRadius, maxStarRadius, shrinkMargin
         );
 
         totalConstellations = sky.TotalConstellations;
@@ -429,7 +433,7 @@ public class StarGenerator : MonoBehaviour
             float mag = database.pointDict[starId].mag;
 
             // the greater, the less bright
-            if (mag > pollutionThreshold)
+            if (mag > UniversalConst.pollutionMagTresh)
             {
                 // disable stars and relative colliders
                 kvp.Value.SetActive(!isPolluted);
@@ -443,7 +447,7 @@ public class StarGenerator : MonoBehaviour
             float endMag = database.pointDict[link.endId].mag;
 
             // check if each point should be visible
-            if (startMag > pollutionThreshold || endMag > pollutionThreshold)
+            if (startMag > UniversalConst.pollutionMagTresh || endMag > UniversalConst.pollutionMagTresh)
             {
                 // Search by its unique name
                 Transform lineTransform = starContainer.Find($"{GameConst.linePrefix}{link.identifier}_{link.startId}_{link.endId}");

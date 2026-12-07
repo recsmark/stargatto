@@ -11,6 +11,8 @@ public static class UniversalConst
     public const double J2000 = 2451545.0; // [days]
     public static readonly float cEarthObl = (float)Math.Cos(EarthObliq * Deg2Rad);
     public static readonly float sEarthObl = (float)Math.Sin(EarthObliq * Deg2Rad);
+    public const float maxNakedEyeMagTresh = 5.5f;
+    public const float pollutionMagTresh = 3f; // Stelle con magnitudine >
 
     public static double GetJ2000Cy(double JDate)
     {
