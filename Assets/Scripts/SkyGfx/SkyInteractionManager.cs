@@ -291,7 +291,7 @@ public class SkyInteractionManager : MonoBehaviour
         else
             bottomText = "Found constellations ";
 
-        bottomText += starGenerator.visibleConstellations.Count.ToString() + "/" + starGenerator.totalConstellations.ToString();
+        bottomText += starGenerator.totalVisibleConst.ToString() + "/" + starGenerator.totalConstellations.ToString();
 
         if (ita)
             bottomText += " - Stelle: ";
@@ -299,7 +299,7 @@ public class SkyInteractionManager : MonoBehaviour
             bottomText += " - Stars :";
 
         //bottomText += starGenerator.totalStars.ToString();
-        bottomText += starGenerator.totalVisiblelStars.ToString();
+        bottomText += starGenerator.totalVisibleStars.ToString();
 
         if (ita)
             bottomText += "\nISTRUZIONI: ";

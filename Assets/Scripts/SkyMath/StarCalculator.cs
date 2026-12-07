@@ -142,8 +142,8 @@ public static class StarCalculator
         }
 #nullable restore
 
-        result.TotalConstellations = db.constellationDict.Count;
-        result.TotalStars = db.pointDict.Values.OfType<Star>().Count();
+        result.TotalConstellations = db.TotalConstellations;
+        result.TotalStars = db.TotalStars;
 
         // Lines
         Color normCol = normalColor ?? new Color(0.2f, 0.6f, 1.0f, 0.4f);

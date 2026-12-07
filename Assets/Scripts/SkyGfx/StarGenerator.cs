@@ -62,7 +62,8 @@ public class StarGenerator : MonoBehaviour
     public HashSet<string> visibleConstellations = new HashSet<string>();
     public int totalConstellations { get; private set; } = 0;
     public int totalStars { get; private set; } = 0;
-    public int totalVisiblelStars { get; private set; } = 0;
+    public int totalVisibleStars { get; private set; } = 0;
+    public int totalVisibleConst => visibleConstellations.Count(s => s != null && s.Length == 3); //asterism and geometries will have 4-char id
 
     private bool skyGenerated = false;
     private bool obscurerState = false; //astrolabe
@@ -281,8 +282,8 @@ public class StarGenerator : MonoBehaviour
             GenerateProjectedPoint(s);
         }
 
-        totalVisiblelStars = instantiatedStars.Count;
-        CustomLogger.Log($"Generazione completata: {totalVisiblelStars} stelle create a schermo.");
+        totalVisibleStars = instantiatedStars.Count;
+        CustomLogger.Log($"Generazione completata: {totalVisibleStars} stelle create a schermo.");
     }
 
     void GenerateProjectedPoint(ProjectedPointData point)
