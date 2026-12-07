@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Creator: CorelDRAW Standard 2021 (64-Bit) -->
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="56.3034mm" height="55.0334mm" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd"
+viewBox="0 0 24.5225 23.9694"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:xodm="http://www.corel.com/coreldraw/odm/2003">
+ <defs>
+  <style type="text/css">
+   <![CDATA[
+    .str1 {stroke:#003399;stroke-width:1.4751;stroke-miterlimit:22.9256}
+    .str0 {stroke:#003399;stroke-width:1.8438;stroke-miterlimit:22.9256}
+    .fil0 {fill:none}
+    .fil1 {fill:white}
+    .fil2 {fill:black;fill-rule:nonzero}
+   ]]>
+  </style>
+ </defs>
+ <g id="Livello_x0020_1">
+  <metadata id="CorelCorpID_0Corel-Layer"/>
+  <g id="_1942267103584">
+   <circle class="fil0 str0" cx="12.5378" cy="11.9847" r="11.0628"/>
+   <circle class="fil1 str1" cx="11.8003" cy="11.9847" r="11.0628"/>
+   <g>
+    <path class="fil2" d="M12.2243 1.6683c5.8407,-0.1561 10.6385,4.3586 10.6385,10.3163 0,5.958 -4.5888,10.4809 -10.6385,10.3163l0 -20.6327zm0 20.3932c4.2606,-0.5243 5.6328,-6.6462 5.6328,-10.0768 0,-3.9527 -0.9301,-9.4968 -5.6328,-10.0767l0 20.1536z"/>
+   </g>
+  </g>
+ </g>
+</svg>
