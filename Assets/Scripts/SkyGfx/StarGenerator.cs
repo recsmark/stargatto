@@ -68,10 +68,6 @@ public class StarGenerator : MonoBehaviour
     private bool skyGenerated = false;
     private bool obscurerState = false; //astrolabe
 
-    private float minStarRadius = 0.1f; //default min value
-    private float maxStarRadius = 1.0f; //default max value
-
-    private float shrinkMargin = 0.8f; //for not overlap star and lines collider
     private Matrix4x4 RMAT = new Matrix4x4();
     public StarContainer skyContainer;
     private bool absoluteProjection = true; 
@@ -87,7 +83,6 @@ public class StarGenerator : MonoBehaviour
             CustomLogger.LogError("StarDatabase non collegato o non caricato!");
         }
         lineBaseMaterial = new Material(Shader.Find("Sprites/Default"));
-
 
         if (locationValidator != null)
             locationValidator.OnLocSuccessfullyValidated += RecalcSky;
@@ -219,9 +214,7 @@ public class StarGenerator : MonoBehaviour
         // Calcolo puro delegato a StarCalculator
         SkyProjectionResult sky = StarCalculator.CalculateSky(
             database.core, latitude, lst, JDate, projectionScale, absoluteProjection, null, //do not filter single stars
-            normalColor, glowColor,
-            minStarRadius, maxStarRadius, shrinkMargin
-        );
+            normalColor, glowColor);
 
         totalConstellations = sky.TotalConstellations;
         totalStars = sky.TotalStars;

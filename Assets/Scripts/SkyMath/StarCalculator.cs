@@ -88,9 +88,9 @@ public static class StarCalculator
         float? magFilter = null, //null == internal call
         Color? normalColor = null,
         Color? glowColor = null,
-        float minStarRadius = 0.1f,
-        float maxStarRadius = 1.0f,
-        float shrinkMargin = 0.8f
+        float minStarR = 0.1f,
+        float maxStarR = 1.0f,
+        float shrinkM = 0.8f
         )
     {
         var result = new SkyProjectionResult();
@@ -117,7 +117,7 @@ public static class StarCalculator
             }
 
             if (TryProjectPoint(star, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
-                minStarRadius, maxStarRadius, out var projected))
+                minStarR, maxStarR, out var projected))
             {
                 result.SkyPoints.Add(projected.Id, projected);
             }
@@ -134,7 +134,7 @@ public static class StarCalculator
             {
                 planet.UpdatePos(earth.pos, jDate);
                 if (TryProjectPoint(planet, currLat, jDate, type, rmat, projectionScale, absoluteProjection,
-                                    minStarRadius, maxStarRadius, out var projected))
+                                    minStarR, maxStarR, out var projected))
                 {
                     result.SkyPoints.Add(projected.Id, projected);
                 }
@@ -169,7 +169,7 @@ public static class StarCalculator
                 continue;
 
             Vector3 direction = endStar.LocalPosition - startStar.LocalPosition;
-            float shrink = Mathf.Min(direction.magnitude * 0.25f, shrinkMargin);
+            float shrink = Mathf.Min(direction.magnitude * 0.25f, shrinkM);
             Vector3 versor = direction.normalized;
 
             Color myLineColor = magFilter != null 
