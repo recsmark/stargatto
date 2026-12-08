@@ -53,10 +53,16 @@ public class CameraController : MonoBehaviour
         float moveX = 0f;
         float moveY = 0f;
 
-        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow))    moveY += 1f;
-        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow))  moveY -= 1f;
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))  moveX -= 1f;
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveX += 1f;
+        //if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow))    moveY += 1f;
+        //if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow))  moveY -= 1f;
+        //if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))  moveX -= 1f;
+        //if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveX += 1f;
+
+        //better maintain arrows to navigate input for now
+        if (Input.GetKey(KeyCode.W)) moveY += 1f;
+        if (Input.GetKey(KeyCode.S)) moveY -= 1f;
+        if (Input.GetKey(KeyCode.A)) moveX -= 1f;
+        if (Input.GetKey(KeyCode.D)) moveX += 1f;
 
         // Normalizing so diagonal not greater than pure x or y speed
         Vector3 moveDirection = new Vector3(moveX, moveY, 0f).normalized;
