@@ -147,9 +147,9 @@ public class UIManager : MonoBehaviour
         }
 
         if (isInMenu && Input.anyKeyDown && 
-            !Input.GetMouseButtonDown((int)CmdMapper.MouseButton.MOUSE_LEFT) && 
-            !Input.GetMouseButtonDown((int)CmdMapper.MouseButton.MOUSE_RIGHT) && 
-            !Input.GetMouseButtonDown((int)CmdMapper.MouseButton.MOUSE_WHEEL_CLICK))
+            !Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_LEFT) && 
+            !Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_RIGHT) && 
+            !Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_WHEEL_CLICK))
         {
             if (!Input.GetKeyDown(KeyCode.Tab) && !Input.GetKeyDown(KeyCode.Escape))
             {

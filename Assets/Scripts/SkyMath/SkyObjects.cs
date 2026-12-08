@@ -9,16 +9,23 @@ public static class UniversalConst
     public const double Deg2Rad = Math.PI / 180.0;
     public const double EarthObliq = 23.43928; // [deg]
     public const double J2000 = 2451545.0; // [days]
+    public const float yearDays = 365.25f; // [days]
     public static readonly float cEarthObl = (float)Math.Cos(EarthObliq * Deg2Rad);
     public static readonly float sEarthObl = (float)Math.Sin(EarthObliq * Deg2Rad);
     public const float maxNakedEyeMagTresh = 5.5f;
-    public const float pollutionMagTresh = 3f; // Stelle con magnitudine >
+    public const float pollutionMagTresh = 3f; //max magnitude when treshold filter is applied
 
     public static double GetJ2000Cy(double JDate)
     {
         //JDate already are days from J2000
-        return (JDate / 36525f); //centuries from J2000
+        return (JDate / (yearDays*100f)); //centuries from J2000
         //if not, use return (JDate - J2000) / 36525f;
+    }
+
+    public static float GetJ2000FromYear(int currentYear)
+    {
+        int mod = currentYear > 0 ? 0 : 1; // year 0 does not exist!
+        return ((currentYear - 2000 - mod) * yearDays);
     }
 }
 

@@ -47,7 +47,7 @@ public class CameraController : MonoBehaviour
     void Update()
     {
         //save wheel scroll
-        float scrollInput = Input.GetAxis("Mouse ScrollWheel");
+        float scrollInput = Input.GetAxis(CmdMapper.MouseButton.MOUSE_WHEEL_AXIS);
 
         // --- 1. PANNING (W, A, S, D) or arrows ---
         float moveX = 0f;
@@ -67,14 +67,14 @@ public class CameraController : MonoBehaviour
         // Normalizing so diagonal not greater than pure x or y speed
         Vector3 moveDirection = new Vector3(moveX, moveY, 0f).normalized;
 
-        if (Input.GetMouseButtonDown((int)CmdMapper.MouseButton.MOUSE_WHEEL_CLICK)) //DOWN ONLY
+        if (Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_WHEEL_CLICK)) //DOWN ONLY
         {
             // Save cursor position when click of wheel occurs
             dragOrigin = cam.ScreenToWorldPoint(Input.mousePosition);
         }
 
         // Added panning with mouse wheel click
-        if (Input.GetMouseButton((int)CmdMapper.MouseButton.MOUSE_WHEEL_CLICK))
+        if (Input.GetMouseButton(CmdMapper.MouseButton.MOUSE_WHEEL_CLICK))
         {
             // move with -= to simulate the "grab" of the mouse
             // 1:1 matched with the screen
@@ -83,8 +83,8 @@ public class CameraController : MonoBehaviour
             moveDirection.y = dragOrigin.y - currentMousePos.y;
 
             // instead of a fixed scale
-            //moveDirection.x -= Input.GetAxis("Mouse X") * panSpeed;
-            //moveDirection.y -= Input.GetAxis("Mouse Y") * panSpeed;
+            //moveDirection.x -= Input.GetAxis(CmdMapper.MouseButton.MOUSE_X_AXIS) * panSpeed;
+            //moveDirection.y -= Input.GetAxis(CmdMapper.MouseButton.MOUSE_Y_AXIS) * panSpeed;
         }
 
         if (moveDirection.sqrMagnitude > 0)

@@ -144,7 +144,7 @@ public class SkyInteractionManager : MonoBehaviour
                 }
 
                 // Discover lines by left click
-                if (Input.GetMouseButtonDown((int)CmdMapper.MouseButton.MOUSE_LEFT))
+                if (Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_LEFT))
                 {
                     if (!starGenerator.visibleConstellations.Contains(constId))
                     {
@@ -155,7 +155,7 @@ public class SkyInteractionManager : MonoBehaviour
                     OpenDetailsPanel(constId, "Constellation");
                 }
                 //hide lines by right click
-                else if (Input.GetMouseButtonDown((int)CmdMapper.MouseButton.MOUSE_RIGHT))
+                else if (Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_RIGHT))
                 {
                     if (starGenerator.visibleConstellations.Contains(constId))
                     {
