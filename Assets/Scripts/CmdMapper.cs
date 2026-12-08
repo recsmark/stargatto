@@ -11,6 +11,6 @@ public class CmdMapper : MonoBehaviour
         public const int MOUSE_WHEEL_CLICK = 2;
         public const string MOUSE_X_AXIS = "Mouse X";
         public const string MOUSE_Y_AXIS = "Mouse Y";
-        public const string MOUSE_WHEEL_AXIS = "Mouse Wheel";
+        public const string MOUSE_WHEEL_AXIS = "Mouse ScrollWheel";
     }
 }
