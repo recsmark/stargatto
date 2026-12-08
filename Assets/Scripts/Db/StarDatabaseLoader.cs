@@ -24,6 +24,7 @@ public class StarDatabaseLoader
         pointDict.Clear();
         constellationDict.Clear();
         linkList.Clear();
+        CatalogSharedData.Clear();
 
         try
         {

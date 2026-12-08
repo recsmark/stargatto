@@ -895,7 +895,10 @@ public class StarDatabase: MonoBehaviour
             byte[] rawData = System.IO.File.ReadAllBytes(datFilePath);
             IsReady = core.LoadFromDat(rawData);
             if (IsReady)
+            {
+                CatalogSharedData.SetData(pointDict, constellationDict, linkList);
                 CustomLogger.Log("DB Read: OK");
+            }
             else
                 CustomLogger.Log("DB Read: FAIL");
 
