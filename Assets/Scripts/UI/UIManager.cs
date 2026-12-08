@@ -1,9 +1,10 @@
-﻿using System.Collections; //needed for music
+﻿using System;
+using System.Collections; //needed for music
 using TMPro; // needed for TextMeshPro
 using UnityEngine;
+using UnityEngine.EventSystems; // needed for UI interaction
 using UnityEngine.UI; // needed for slider
 using UnityEngine.Video;
-using UnityEngine.EventSystems; // needed for UI interaction
 
 public enum AppLanguage
 {
@@ -48,6 +49,7 @@ public class UIManager : MonoBehaviour
     public TextMeshProUGUI cmndsText;
     public TextMeshProUGUI escapeText;
     public TextMeshProUGUI versionText;
+    public TextMeshProUGUI positionText;
 
     [Header("Conferma Uscita")]
     public GameObject quitConfirmPanel;
@@ -66,6 +68,8 @@ public class UIManager : MonoBehaviour
     private bool isInMenu = true;
     private bool isHelpOpen = false;
     private TextMeshProUGUI startText;
+
+    public Action<AppLanguage> onChangeLang;
 
     public string gameVersion
     {
@@ -267,14 +271,22 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    public void StartSimulation()
+    public void ToggleSimulation(bool simState)
     {
-        isInMenu = false;
-        mainMenuPanel.SetActive(false);
+        StartSimulation(simState);
+    }
+
+    public void StartSimulation(bool enable = true)
+    {
+        //in menu
+        isInMenu = !enable;
+        mainMenuPanel.SetActive(!enable);
         helpPanel.SetActive(false);
-        cameraController.enabled = true;
-        upperGamePanel.SetActive(true);
-        bottomGamePanel.SetActive(true);
+
+        // in game
+        cameraController.enabled = enable;
+        upperGamePanel.SetActive(enable);
+        bottomGamePanel.SetActive(enable);
 
         if (videoPlayer != null)
         {
@@ -283,7 +295,7 @@ public class UIManager : MonoBehaviour
 
         if (videoBackgroundUI != null)
         {
-            videoBackgroundUI.SetActive(false); //hide video layer
+            videoBackgroundUI.SetActive(!enable); //hide video layer
         }
 
         // Main phase : stars generation
@@ -424,11 +436,7 @@ public class UIManager : MonoBehaviour
 
     public void ToggleMenu(bool enable)
     {
-        if (mainMenuPanel.activeSelf != enable)
-        {
-            mainMenuPanel.SetActive(enable);
-            cameraController.enabled = !enable;
-        }
+        ToggleSimulation(!enable);
     }
 
     // --- GAME LANGUAGES ---
@@ -443,6 +451,13 @@ public class UIManager : MonoBehaviour
         pressAnyBtnText.text = "PREMI UN TASTO PER INIZIARE";
         instructionText.text = "ISTRUZIONI";
         escapeText.text = "Premi ESC per chiudere";
+        positionText.text = "POSIZIONE:";
+
+        TMP_Text quitText = quitConfirmPanel.GetComponentInChildren<TMP_Text>();
+        if (quitText != null)
+        {
+            quitText.text = "Chiudere il gioco?\nPremi ancora ESC per confermare";
+        }
 
         cmndsText.text =
             "Mouse sinistro/destro: scopri/nascondi costellazione\n" +
@@ -455,9 +470,11 @@ public class UIManager : MonoBehaviour
             "R: Resetta la vista\n" +
             "G: Griglia Azimutale\n";
 
-        if (skyIteractionManager != null)
-            skyIteractionManager.SetCurrentLanguage(currentLanguage);
-    }
+        //if (skyIteractionManager != null)
+        //    skyIteractionManager.SetCurrentLanguage(currentLanguage);
+
+       onChangeLang.Invoke(currentLanguage);
+}
 
     public void SetLanguageEnglish()
     {
@@ -469,6 +486,13 @@ public class UIManager : MonoBehaviour
         pressAnyBtnText.text = "PRESS ANY KEY TO START";
         instructionText.text = "INSTRUCTIONS";
         escapeText.text = "Press ESC to close";
+        positionText.text = "POSITION:";
+
+        TMP_Text quitText = quitConfirmPanel.GetComponentInChildren<TMP_Text>();
+        if (quitText != null)
+        {
+            quitText.text = "Quit the game?\nPress ESC again to confirm";
+        }
 
         cmndsText.text =
             "Left/right click: reveal/hide constellation\n" +
@@ -480,8 +504,10 @@ public class UIManager : MonoBehaviour
             "R: Reset view\n" +
             "G: Azimuthal grid\n";
 
-        if (skyIteractionManager != null)
-            skyIteractionManager.SetCurrentLanguage(currentLanguage);
+        //if (skyIteractionManager != null)
+        //    skyIteractionManager.SetCurrentLanguage(currentLanguage);
+
+        onChangeLang.Invoke(currentLanguage);
     }
 
     // AUDIO

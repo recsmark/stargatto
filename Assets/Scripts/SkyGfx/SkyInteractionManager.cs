@@ -18,20 +18,24 @@ public class SkyInteractionManager : MonoBehaviour
     public TextMeshProUGUI LST_Text;
     public TextMeshProUGUI bottomText;
 
+    [Header("Actions")]
+    public UnityEvent<string> updateBottomText;
+
     [Header("Tooltip UI")] // tooltip (Star/Constellation name)
     public TooltipManager tooltip;
     public DateValidator validator;
     //public TextMeshProUGUI tooltipText;
     //public Vector2 tooltipOffset = new Vector2(15f, -15f); // Cursor offset
 
-    [Header("Actions")]
-    public UnityEvent<string> onChangeLang;
-    public UnityEvent<bool> onChangeLangIsIta;
-
     private const float PC_TO_LYEAR = 3.26156f; //convert parsec to light years
 
     private string currentHoveredConstellation = "";
     private AppLanguage currentLanguage = AppLanguage.Italian; //see UIManager
+
+    void Awake()
+    {
+        UIManager.Instance.onChangeLang += SetCurrentLanguage;
+    }
 
     void Update()
     {
@@ -307,8 +311,6 @@ public class SkyInteractionManager : MonoBehaviour
             bottomText += "\nINSTRUCTIONS: ";
         bottomText += " TAB";
 
-
-        onChangeLang.Invoke(bottomText);
-        onChangeLangIsIta.Invoke(ita);
+        updateBottomText.Invoke(bottomText);
     }
 }
