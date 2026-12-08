@@ -24,7 +24,9 @@ public class StarDatabaseLoader
         pointDict.Clear();
         constellationDict.Clear();
         linkList.Clear();
+#if !STARGATTO_PDF
         CatalogSharedData.Clear();
+#endif
 
         try
         {
