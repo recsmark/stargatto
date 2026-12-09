@@ -2203,7 +2203,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &477270179
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6559,6 +6559,7 @@ MonoBehaviour:
   creditPanel: {fileID: 2076746340}
   upperGamePanel: {fileID: 1482726045}
   bottomGamePanel: {fileID: 532975466}
+  switchBtn: {fileID: 477270178}
   webStartPanel: {fileID: 1031857413}
   audioPlayer: {fileID: 922361040}
   menuMusic: {fileID: 8300000, guid: b5fd27adf3733b3439b4a0b36c09fc59, type: 3}

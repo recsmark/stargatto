@@ -20,6 +20,7 @@ public class UIManager : MonoBehaviour
     public GameObject creditPanel;
     public GameObject upperGamePanel;
     public GameObject bottomGamePanel;
+    public GameObject switchBtn;
 
     [Header("Schermata di Avvio (WebGL)")]
     public GameObject webStartPanel;
@@ -143,6 +144,9 @@ public class UIManager : MonoBehaviour
             if (starDatabase != null && starDatabase.IsReady)
             {
                 pressAnyBtnText.gameObject.SetActive(true);
+#if EXTENDED_BUILD || UNITY_EDITOR
+                switchBtn.SetActive(true);
+#endif
             }
         }
 
@@ -458,7 +462,13 @@ public class UIManager : MonoBehaviour
         {
             quitText.text = "Chiudere il gioco?\nPremi ancora ESC per confermare";
         }
-
+#if EXTENDED_BUILD || UNITY_EDITOR
+        TMP_Text switchText = switchBtn.GetComponentInChildren<TMP_Text>();
+        if (quitText != null)
+        {
+            switchText.text = "COSTELLAZIONI 3D";
+        }
+#endif
         cmndsText.text =
             "Mouse sinistro/destro: scopri/nascondi costellazione\n" +
             "W, A, S, D: Muovi la visuale\n" +
@@ -494,6 +504,13 @@ public class UIManager : MonoBehaviour
             quitText.text = "Quit the game?\nPress ESC again to confirm";
         }
 
+#if EXTENDED_BUILD || UNITY_EDITOR
+        TMP_Text switchText = switchBtn.GetComponentInChildren<TMP_Text>();
+        if (quitText != null)
+        {
+            switchText.text = "3D CONSTELLATIONS";
+        }
+#endif
         cmndsText.text =
             "Left/right click: reveal/hide constellation\n" +
             "W, A, S, D: Move view\n" +

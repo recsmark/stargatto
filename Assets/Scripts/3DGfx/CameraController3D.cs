@@ -10,6 +10,7 @@ public class CameraController3D : MonoBehaviour
     public float zoomSpeed = 20f;         // (C, X)
     public float scrollZoomSpeed = 50f;   // Mouse wheel speed
     public float rotationSpeed = 180f;    // Drag speed (deg/sec)
+    public float keyboardRotationSpeed = 60f; // [deg/sec]
 
     [Header("Limiti Zoom (FOV)")]
     public float minFOV = 5f;
@@ -35,7 +36,7 @@ public class CameraController3D : MonoBehaviour
         initialTargetPoint = targetPoint;
         initialFOV = cam.fieldOfView;
     }
-
+#if EXTENDED_BUILD || UNITY_EDITOR
     void Update()
     {
         HandleMovement();
@@ -50,12 +51,12 @@ public class CameraController3D : MonoBehaviour
         float rightInput = 0f;
         float upInput = 0f;
 
-        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) forwardInput += 1f;
-        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) forwardInput -= 1f;
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) rightInput += 1f;
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) rightInput -= 1f;
-        if (Input.GetKey(KeyCode.E)) upInput += 1f;
-        if (Input.GetKey(KeyCode.Q)) upInput -= 1f;
+        if (Input.GetKey(KeyCode.W)) forwardInput += 1f;
+        if (Input.GetKey(KeyCode.S)) forwardInput -= 1f;
+        if (Input.GetKey(KeyCode.D)) rightInput += 1f;
+        if (Input.GetKey(KeyCode.A)) rightInput -= 1f;
+        if (Input.GetKey(KeyCode.E)) upInput -= 1f;
+        if (Input.GetKey(KeyCode.Q)) upInput += 1f;
 
         Vector3 moveDirection = (transform.forward * forwardInput)
                               + (transform.right * rightInput)
@@ -73,14 +74,31 @@ public class CameraController3D : MonoBehaviour
     {
         if (IsPointerOverUI()) return;
 
-        //Avoid conflicts with left mouse button
+        //Avoid conflicts with left mouse button using right only
+        float rotX = 0f;
+        float rotY = 0f;
+
         if (Input.GetMouseButton(CmdMapper.MouseButton.MOUSE_RIGHT))
         {
-            float mouseX = Input.GetAxis(CmdMapper.MouseButton.MOUSE_X_AXIS) * rotationSpeed * Time.deltaTime;
-            float mouseY = Input.GetAxis(CmdMapper.MouseButton.MOUSE_Y_AXIS) * rotationSpeed * Time.deltaTime;
+            rotX += Input.GetAxis(CmdMapper.MouseButton.MOUSE_X_AXIS) * rotationSpeed * Time.deltaTime;
+            rotY += Input.GetAxis(CmdMapper.MouseButton.MOUSE_Y_AXIS) * rotationSpeed * Time.deltaTime;
+        }
 
-            transform.RotateAround(targetPoint, Vector3.up, mouseX);
-            transform.RotateAround(targetPoint, transform.right, -mouseY);
+        // Rotation with keyboard arrows
+        if (!DropdownLetterJump.IsOpen)
+        {
+            float keyX = (Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f);
+            float keyY = (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f);
+
+            rotX += keyX * keyboardRotationSpeed * Time.deltaTime;
+            rotY += keyY * keyboardRotationSpeed * Time.deltaTime;
+        }
+
+        // Apply rotation when needed
+        if (rotX != 0f || rotY != 0f)
+        {
+            transform.RotateAround(targetPoint, Vector3.up, rotX);
+            transform.RotateAround(targetPoint, transform.right, -rotY);
 
             // point on target
             transform.LookAt(targetPoint, Vector3.up);
@@ -176,4 +194,5 @@ public class CameraController3D : MonoBehaviour
     {
         return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
+#endif
 }
