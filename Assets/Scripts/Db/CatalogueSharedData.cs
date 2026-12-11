@@ -21,6 +21,16 @@ public static class CatalogSharedData
             : new List<StarsLinkItem>();
     }
 
+    public static void LoadData(
+    out Dictionary<uint, SkyObject> points,
+    out Dictionary<string, ConstellationInfo> consts,
+    out List<StarsLinkItem> links)
+    {
+        points = pointCopy;
+        consts = constellationCopy;
+        links = LinksCopy;
+    }
+
     public static void Clear()
     {
         pointCopy = null;

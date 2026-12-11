@@ -281,6 +281,13 @@ public class StarDatabase: MonoBehaviour
 
     public void InitializeDatabase()
     {
+        if (CatalogSharedData.IsInitialized)
+        {
+            CustomLogger.Log("Database già in memoria (CatalogSharedData). Salto il ricaricamento.");
+            RestoreFromSharedData();
+            return;
+        }
+
         bool IsLoaded = false;
         datFilePath = Path.Combine(Application.streamingAssetsPath, datFileName);
         datFilePath = datFilePath.Replace("\\", "/");
@@ -310,6 +317,20 @@ public class StarDatabase: MonoBehaviour
             CustomLogger.LogWarning("Impossibile avviare la simulazione: il database non è pronto.");
         }
     }
+
+    private void RestoreFromSharedData()
+    {
+        CatalogSharedData.LoadData(out core.pointDict, out core.constellationDict, out core.linkList);
+        downloadProgress = 1f;
+        IsReady = true;
+
+        //StartCoroutine(NotifyReadyNextFrame()); //not needed
+    }
+
+    //private IEnumerator NotifyReadyNextFrame()
+    //{
+    //    yield return null;
+    //}
 
     // --- READ FROM .CSV and CREATING .DAT ---
     private bool ReadFromCsvAndCreateDat()
