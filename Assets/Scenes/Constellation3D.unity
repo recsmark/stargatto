@@ -914,10 +914,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9bf13b49b752e424e9386782a9ffe6cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  refPlane: {fileID: 782373464}
   panSpeed: 20
-  zoomSpeed: 20
-  scrollZoomSpeed: 25
-  rotationSpeed: 180
+  zoomSpeed: 40
+  scrollZoomSpeed: 40
+  rotationSpeed: 300
   keyboardRotationSpeed: 60
   minFOV: 5
   maxFOV: 90
@@ -1055,7 +1056,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'Muovi con tasti WASD - Alza/Abbassa Q/E
 
-    Trascina con il mouse destro
+    Ruota con frecce/mouse DX
     - Zoom X/C'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1389,11 +1390,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 125488cbe5e35d849baf7df1aa157879, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  targetCamera: {fileID: 413338000}
+  minCameraHeightFromPlane: 0.5
+  fadeStartHeight: 2
+  fadeEndHeight: 5
   rulerColor: {r: 1, g: 0.5609787, b: 0, a: 0.85}
   mainLineWidth: 0.1
   tickLineWidth: 0.06
   tickHalfLength: 0.45
-  yOffset: 0.03
+  yOffset: 0.1
+  towardsConstellation: 0
   labelFontSize: 10
   labelSideOffset: 1
   minTickVisualSpacing: 1.4
@@ -1426,7 +1432,7 @@ GameObject:
   - component: {fileID: 782373465}
   - component: {fileID: 782373464}
   m_Layer: 0
-  m_Name: EquatorialPlane
+  m_Name: GridPlane
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1447,8 +1453,9 @@ MonoBehaviour:
   halfSize: 60
   cellSize: 5
   planeY: 0
+  alignToCentroid: 1
   gridColor: {r: 0.35, g: 0.5, b: 0.7, a: 0.35}
-  axisColor: {r: 0.6, g: 0.8, b: 1, a: 0.75}
+  axisColor: {r: 0.6, g: 0.9097067, b: 1, a: 0.75}
 --- !u!23 &782373465
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2029,7 +2036,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_FirstSelected: {fileID: 0}
-  m_sendNavigationEvents: 1
+  m_sendNavigationEvents: 0
   m_DragThreshold: 10
 --- !u!4 &957337935
 Transform:
@@ -2964,6 +2971,7 @@ MonoBehaviour:
   equatorialGrid: {fileID: 782373464}
   starsContainer: {fileID: 1345210951}
   distanceRuler: {fileID: 748017267}
+  useLightYears: 1
   constellationDropdown: {fileID: 452415009}
   yearSlider: {fileID: 1328727024}
   yearLabel: {fileID: 1558310462}

@@ -2,23 +2,26 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
-public class EquatorialGridPlane : MonoBehaviour
+public class GridPlane : MonoBehaviour
 {
     [Header("Dimensioni Griglia")]
-    [Tooltip("Metà estensione della griglia su X e Z (es. 50 = da -50 a +50).")]
+    [Tooltip("semiasse griglia X e Z (es. 50 = da -50 a +50).")]
     public float halfSize = 50f;
 
     [Tooltip("Distanza tra due linee consecutive della griglia.")]
     public float cellSize = 5f;
 
-    [Tooltip("Quota Y del piano equatoriale (di solito 0).")]
+    [Tooltip("Quota Y del piano equatoriale")]
     public float planeY = 0f;
+    public bool alignToCentroid = false; //if false: remains equatorial plane
 
     [Header("Colori")]
     public Color gridColor = new Color(0.35f, 0.5f, 0.7f, 0.35f);
     public Color axisColor = new Color(0.6f, 0.8f, 1f, 0.75f);
 
     private Mesh gridMesh;
+    public Vector3 PlaneNormal => transform.up;
+    public Plane MathPlane => new Plane(PlaneNormal, transform.position);
 
     void Start()
     {
@@ -28,7 +31,7 @@ public class EquatorialGridPlane : MonoBehaviour
     public void BuildGrid()
     {
         // Unity horizontal plane is XZ, vertical is Y!
-        // Build reference grid in XZ plane
+        // Build reference grid in XZ plane (but it will be rotated)
 
         var vertices = new List<Vector3>();
         var colors = new List<Color>();
@@ -97,6 +100,24 @@ public class EquatorialGridPlane : MonoBehaviour
         {
             mr.sharedMaterial = new Material(shader);
         }
+    }
+
+    public void UpdateOrientation(Vector3 centroid)
+    {
+        if (!alignToCentroid || centroid.sqrMagnitude < 0.0001f)
+        {
+            transform.rotation = Quaternion.identity;
+            return;
+        }
+
+        Vector3 dir = centroid.normalized;
+
+        // avoid singularities when dot || .up
+        Vector3 upHint = Mathf.Abs(Vector3.Dot(dir, Vector3.up)) > 0.999f
+            ? Vector3.forward
+            : Vector3.up;
+
+        transform.rotation = Quaternion.LookRotation(dir, upHint);
     }
 #else
     // not needed fallback

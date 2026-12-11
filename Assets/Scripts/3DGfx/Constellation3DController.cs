@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,9 +10,10 @@ public class Constellation3DController : MonoBehaviour
 {
     [Header("Riferimenti Scena")]
     public CameraController3D cameraController;
-    public EquatorialGridPlane equatorialGrid;
+    public GridPlane equatorialGrid;
     public Transform starsContainer; // create lines and stars as child of this empty gameobject
     public DistanceRuler distanceRuler;
+    public bool useLightYears = false;
 
     [Header("UI - Controlli")]
     public TMP_Dropdown constellationDropdown;
@@ -340,7 +342,7 @@ public class Constellation3DController : MonoBehaviour
         foreach (var kv in starsById)
         {
             UpdateStarPosition(kv.Value, currentYear);
-            Vector3 eq = GetStarRawPosition(kv.Value);
+            Vector3 eq = GetStarRawPosition(kv.Value, useLightYears);
 
             // Mapping: XZ plane (Y=0) in unity -> Y axis is vertical, Z axis in DB
             // if needed mirror the position with (-eq.x, eq.z, eq.y);
@@ -348,7 +350,8 @@ public class Constellation3DController : MonoBehaviour
             rawPositions[kv.Key] = unityPos;
 
             float d = unityPos.magnitude;
-            if (d > maxDistFromOrigin) maxDistFromOrigin = d;
+            if (d > maxDistFromOrigin) 
+                maxDistFromOrigin = d;
         }
 
         float planeY = equatorialGrid != null ? equatorialGrid.planeY : 0f;
@@ -365,10 +368,24 @@ public class Constellation3DController : MonoBehaviour
             finalCentroid += finalPos; //update centroid as sum of position
 
             CreateStarSphere(kv.Value, finalPos, parent);
-            CreateProjectionLine(finalPos, planeY, parent);
+            //CreateProjectionLine(finalPos, planeY, parent); moved after have finalCentroid calculated and plane oriented
         }
 
         finalCentroid /= starsById.Count; //centroid is the mean of Vector3 positions
+
+        if (equatorialGrid != null)
+        {
+            equatorialGrid.UpdateOrientation(finalCentroid);
+        }
+
+        Vector3 gridOrigin = equatorialGrid != null ? equatorialGrid.transform.position : new Vector3(0f, planeY, 0f);
+        Vector3 gridNormal = equatorialGrid != null ? equatorialGrid.PlaneNormal : Vector3.up;
+
+        // 3. Crea le linee di proiezione perpendicolari al piano aggiornato
+        foreach (var finalPos in finalPositions.Values)
+        {
+            CreateProjectionLine(finalPos, gridOrigin, gridNormal, parent);
+        }
 
         // Draw proper constellation lines
         ConstellationInfo constellation = CatalogSharedData.constellationCopy[currentConstellationKey];
@@ -389,10 +406,12 @@ public class Constellation3DController : MonoBehaviour
         {
             distanceRuler.Rebuild(
                 finalCentroid,
+                gridOrigin,
+                gridNormal,
                 maxDistFromOrigin,
-                planeY,
                 useLogScale,
-                d => ApplyDistanceScale(Vector3.forward * d, maxDistFromOrigin).magnitude
+                d => ApplyDistanceScale(Vector3.forward * d, maxDistFromOrigin).magnitude,
+                useLightYears ? GameConst.LightYearLabel : GameConst.ParsecLabel
             );
             distanceRuler.SetVisible(projectionLinesVisible);
         }
@@ -527,16 +546,17 @@ public class Constellation3DController : MonoBehaviour
         return !string.IsNullOrWhiteSpace(star.name) ? star.name : $"HIP {star.id}";
     }
 
-    private void CreateProjectionLine(Vector3 starPos, float planeY, Transform parent)
+    private void CreateProjectionLine(Vector3 starPos, Vector3 planeOrigin, Vector3 planeNormal, Transform parent)
     {
         GameObject lineObj = new GameObject("ProjectionLine");
         lineObj.transform.SetParent(parent, false);
+        Vector3 projectedPoint = planeOrigin + Vector3.ProjectOnPlane(starPos - planeOrigin, planeNormal);
 
         var lr = lineObj.AddComponent<LineRenderer>();
         lr.useWorldSpace = true;
         lr.positionCount = 2;
         lr.SetPosition(0, starPos);
-        lr.SetPosition(1, new Vector3(starPos.x, planeY, starPos.z));
+        lr.SetPosition(1, projectedPoint);
 
         lr.startWidth = dashedLineWidth;
         lr.endWidth = dashedLineWidth;
@@ -587,9 +607,10 @@ public class Constellation3DController : MonoBehaviour
         star.UpdatePos(J2000);
     }
 
-    private Vector3 GetStarRawPosition(Star star)
+    private Vector3 GetStarRawPosition(Star star, bool convertToLY = false)
     {
-        return star.pos;
+        float factor = convertToLY ? UniversalConst.PC_TO_LYEAR : 1f;
+        return star.pos * factor;
     }
 
     private float GetStarAbsoluteMagnitude(Star star)
