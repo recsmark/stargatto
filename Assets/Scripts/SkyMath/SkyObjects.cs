@@ -10,6 +10,7 @@ public static class UniversalConst
     public const double EarthObliq = 23.43928; // [deg]
     public const double J2000 = 2451545.0; // [days]
     public const float yearDays = 365.25f; // [days]
+    public const float PC_TO_LYEAR = 3.26156f; //convert parsec to light years
     public static readonly float cEarthObl = (float)Math.Cos(EarthObliq * Deg2Rad);
     public static readonly float sEarthObl = (float)Math.Sin(EarthObliq * Deg2Rad);
     public const float maxNakedEyeMagTresh = 5.5f;
@@ -31,10 +32,19 @@ public static class UniversalConst
 
 public static class GameConst
 {
+    //object names
     public static readonly string starPrefix = "Star_";
     public static readonly string planetPrefix = "Planet_";
     public static readonly string linePrefix = "Line_";
     public static readonly string haloPrefix = "Halo_";
+
+    //Labels
+    private static bool IsEng =>
+        UIManager.Instance != null && UIManager.Instance.CurrentLanguage != AppLanguage.Italian;
+
+    // also include a leading space!
+    public static string LightYearLabel => IsEng ? " ly" : " a.l.";
+    public static string ParsecLabel => " pc";
 }
 
 public enum ProjectionType { STHEREOGRAPHIC = 0, EQ_AZIMUTHAL = 1 }

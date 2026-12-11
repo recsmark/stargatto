@@ -27,8 +27,6 @@ public class SkyInteractionManager : MonoBehaviour
     //public TextMeshProUGUI tooltipText;
     //public Vector2 tooltipOffset = new Vector2(15f, -15f); // Cursor offset
 
-    private const float PC_TO_LYEAR = 3.26156f; //convert parsec to light years
-
     private string currentHoveredConstellation = "";
     private AppLanguage currentLanguage = AppLanguage.Italian; //see UIManager
 
@@ -209,12 +207,8 @@ public class SkyInteractionManager : MonoBehaviour
             pointName += "_" + ss.hr.ToString(); //use hr to faster check lines 
         }
 #endif
-        string textToShow = pointName + "\nm " + obj.mag.ToString("0.00") + "\n" + (obj.dist * PC_TO_LYEAR).ToString("0.00");
-
-        if (currentLanguage == AppLanguage.Italian)
-            textToShow += " a.l.";
-        else
-            textToShow += " ly";
+        string textToShow = pointName + "\nm " + obj.mag.ToString("0.00") + "\n" + (obj.dist * UniversalConst.PC_TO_LYEAR).ToString("0.00");
+        textToShow += GameConst.LightYearLabel;
 
         ShowTooltip(textToShow, false, !isMain);
     }

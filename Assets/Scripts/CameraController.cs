@@ -27,8 +27,7 @@ public class CameraController : MonoBehaviour
     private float initialZoom;
 
     private Vector3 dragOrigin = new Vector3(0f, 0f, 0f);
-
-    private float initialRotationH;
+    private const int mousePanCmd = CmdMapper.MouseButton.MOUSE_WHEEL_CLICK;
 
     void Start()
     {
@@ -67,14 +66,14 @@ public class CameraController : MonoBehaviour
         // Normalizing so diagonal not greater than pure x or y speed
         Vector3 moveDirection = new Vector3(moveX, moveY, 0f).normalized;
 
-        if (Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_WHEEL_CLICK)) //DOWN ONLY
+        if (Input.GetMouseButtonDown(mousePanCmd)) //DOWN ONLY
         {
             // Save cursor position when click of wheel occurs
             dragOrigin = cam.ScreenToWorldPoint(Input.mousePosition);
         }
 
         // Added panning with mouse wheel click
-        if (Input.GetMouseButton(CmdMapper.MouseButton.MOUSE_WHEEL_CLICK))
+        if (Input.GetMouseButton(mousePanCmd))
         {
             // move with -= to simulate the "grab" of the mouse
             // 1:1 matched with the screen
