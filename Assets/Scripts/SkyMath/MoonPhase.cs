@@ -35,6 +35,7 @@ namespace MoonPhaseCalc
 
         // Moon cycle [days]
         public const double TotalLengthOfCycle = 29.53058867;
+        public const double Perc1DayOfCycle = 1 / TotalLengthOfCycle; //addition
 
         // nice addition from Khalid Abuhakmeh!
         private static readonly IReadOnlyList<string> NorthernEmojis = new List<string>
@@ -59,6 +60,11 @@ namespace MoonPhaseCalc
                 .ToList();
         }
 
+        public static int MoonPhaseInt(MoonPhaseType type) //added
+        {
+            return (int)type;
+        }
+
         // phase from dateTime
         public static PhaseResult CalculateFromJ2000Days(
             double daysFromJ2000,
@@ -77,6 +83,14 @@ namespace MoonPhaseCalc
             int phaseIndex = AllPhases.FindIndex(p => daysIntoCycle >= p.Start && daysIntoCycle < p.End);
             if (phaseIndex < 0)
                 phaseIndex = AllPhases.Count - 1;
+            //fix 1: only one day of New Moon
+            if (phaseIndex == 0 && daysIntoCycle > 1)
+                ++phaseIndex;
+            //fix 2: only one day of Full Moon
+            else if (phaseIndex == MoonPhaseInt(MoonPhaseType.FullMoon) && fraction >= (0.5 + Perc1DayOfCycle))
+                ++phaseIndex;
+            else if (phaseIndex == MoonPhaseInt(MoonPhaseType.FullMoon) && fraction < (0.5 - Perc1DayOfCycle))
+                --phaseIndex;
 
             PhaseDefinition matched = AllPhases[phaseIndex];
             string emoji = hemisphere == HemisphereSide.Northern
@@ -222,7 +236,7 @@ namespace MoonPhaseCalc
             // got % of visibility
             public double Visibility
             {
-                get
+                get //TBD effective % of visibility, not % of cycle
                 {
                     double halfCycle = TotalLengthOfCycle / 2.0;
                     double normalized = DaysIntoCycle % TotalLengthOfCycle;
