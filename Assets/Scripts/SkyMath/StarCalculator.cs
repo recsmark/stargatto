@@ -42,15 +42,28 @@ public static class StarCalculator
     private static readonly ColorCalculator.ColorHelland PaletteHelland = new();
     private static readonly ColorCalculator.PlanetColor PalettePlanet = new();
 
-    public static Matrix4x4 CalculateLocalTransformation(float lat, float lst, bool absoluteProjection)
+    public static Matrix4x4 CalculateLocalTransformation(float lat, float lon, double JDate, float lst,
+                                                         bool absoluteProjection)
     {
-        if (absoluteProjection)
-            return Matrix4x4.identity;
+#if EXTENDED_BUILD || UNITY_EDITOR
+        double T = UniversalConst.GetJ2000Cy(JDate);
+        Matrix4x4 Pmat = Precessor.GetPrecessionMatrix(T, true);
 
-        // abs value since unified LST changes sign when latitude < 0
-        float lstDeg = Mathf.Abs(lst * 15f);
-        float dec0Rad = lat * Mathf.Deg2Rad;
-        float ra0Rad = lstDeg * Mathf.Deg2Rad;
+        float gmstRad = Precessor.GetGMSTRad(JDate, Pmat);
+        float ra0Rad = gmstRad + (lon * Mathf.Deg2Rad); //do not use LST here
+#else
+        Matrix4x4 Pmat = Matrix4x4.identity; //no precession matrix
+                // abs value since unified LST changes sign when latitude < 0
+        float lstDeg = Mathf.Abs(lst * 15f); //LST [deg]
+        float ra0Rad = lstDeg * Mathf.Deg2Rad; //Right Ascension0 [rad]
+#endif
+
+        if (absoluteProjection)
+            return Pmat; //nothing moved with Lat/long, just identity or precession only
+
+        //TBD difference between (lstDeg * Mathf.Deg2Rad) and (gmstRad + (lon * Mathf.Deg2Rad))
+
+        float dec0Rad = lat * Mathf.Deg2Rad; //declination0 [rad]
 
         Vector3 zenithDir = new Vector3(
             Mathf.Cos(dec0Rad) * Mathf.Cos(ra0Rad),
@@ -70,17 +83,19 @@ public static class StarCalculator
              Mathf.Cos(dec0Rad)
         );
 
-        Matrix4x4 rmat = new Matrix4x4();
-        rmat.SetRow(0, eastDir);
-        rmat.SetRow(1, northDir);
-        rmat.SetRow(2, zenithDir);
-        rmat.SetRow(3, new Vector4(0, 0, 0, 1));
-        return rmat;
+        Matrix4x4 Rmat = new Matrix4x4();
+        Rmat.SetRow(0, eastDir);
+        Rmat.SetRow(1, northDir);
+        Rmat.SetRow(2, zenithDir);
+        Rmat.SetRow(3, new Vector4(0, 0, 0, 1));
+
+        return Rmat * Pmat;
     }
 
     public static SkyProjectionResult CalculateSky(
         StarDatabaseLoader db,
         float currLat,
+        float currLon,
         float lst,
         double jDate,
         float projectionScale,
@@ -94,7 +109,7 @@ public static class StarCalculator
         )
     {
         var result = new SkyProjectionResult();
-        Matrix4x4 rmat = CalculateLocalTransformation(currLat, lst, absoluteProjection);
+        Matrix4x4 rmat = CalculateLocalTransformation(currLat, currLon, jDate, lst, absoluteProjection);
         ProjectionType type = absoluteProjection ? ProjectionType.STHEREOGRAPHIC : ProjectionType.EQ_AZIMUTHAL;
 
         HashSet<uint> linkedStarIds = null!;

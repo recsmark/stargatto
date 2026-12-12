@@ -6,13 +6,23 @@ using static UniversalConst;
 
 public static class UniversalConst
 {
+    //Geometry
     public const double Deg2Rad = Math.PI / 180.0;
+    public const double Arcsec2Rad = Math.PI / (180.0 * 3600.0);
+    public const double TwoPi = 2.0 * Math.PI;
+
+    //Earth constants
     public const double EarthObliq = 23.43928; // [deg]
+    public const double Eps0Rad = 84381.406 * Arcsec2Rad;  // Obliquity J2000.0
     public const double J2000 = 2451545.0; // [days]
     public const float yearDays = 365.25f; // [days]
+    public const double earthPhaseJ2000 = 0.7790572732640; // Earth rotation @ J2000 between long 0 and X axis [rad]
+    public const double starRotationRate = 1.00273781191135448; // n° of rotation of stars per days (1 + 1/yearDays) [rev/days] 
     public const float PC_TO_LYEAR = 3.26156f; //convert parsec to light years
     public static readonly float cEarthObl = (float)Math.Cos(EarthObliq * Deg2Rad);
     public static readonly float sEarthObl = (float)Math.Sin(EarthObliq * Deg2Rad);
+
+    //Sky constants
     public const float maxNakedEyeMagTresh = 5.5f;
     public const float pollutionMagTresh = 3f; //max magnitude when treshold filter is applied
 
@@ -39,12 +49,20 @@ public static class GameConst
     public static readonly string haloPrefix = "Halo_";
 
     //Labels
+#if UNITY_5_3_OR_NEWER
     private static bool IsEng =>
         UIManager.Instance != null && UIManager.Instance.CurrentLanguage != AppLanguage.Italian;
-
+#else //side project
+    private const bool IsEng = false;
+#endif
     // also include a leading space!
     public static string LightYearLabel => IsEng ? " ly" : " a.l.";
     public static string ParsecLabel => " pc";
+
+    //Versors : avoids my confusion between Z-axis and Vector3.Up (which is Y)
+    public static readonly Vector3 EquatX = new Vector3(1f, 0f, 0f); // X-Axis, toward Vernal point
+    public static readonly Vector3 EquatY = new Vector3(0f, 1f, 0f); // Y-Axis
+    public static readonly Vector3 PolarZ = new Vector3(0f, 0f, 1f); // Z-Axis, toward North pole
 }
 
 public enum ProjectionType { STHEREOGRAPHIC = 0, EQ_AZIMUTHAL = 1 }

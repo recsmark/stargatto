@@ -202,7 +202,7 @@ public class CameraController3D : MonoBehaviour
     {
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
 
-        // Ignora raggi paralleli al piano o che colpiscono dietro la camera
+        // protection agains singularity movement (link toggle mechanism)
         if (mathPlane.Raycast(ray, out float enter) && enter > 0.01f && enter < 5000f)
         {
             hitPoint = ray.GetPoint(enter);

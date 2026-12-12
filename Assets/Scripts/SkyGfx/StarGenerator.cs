@@ -213,7 +213,7 @@ public class StarGenerator : MonoBehaviour
 
         // Calcolo puro delegato a StarCalculator
         SkyProjectionResult sky = StarCalculator.CalculateSky(
-            database.core, latitude, lst, JDate, projectionScale, absoluteProjection, null, //do not filter single stars
+            database.core, latitude, longitude, lst, JDate, projectionScale, absoluteProjection, null, //do not filter single stars
             normalColor, glowColor);
 
         totalConstellations = sky.TotalConstellations;

@@ -34,16 +34,30 @@ public class DateValidator : MonoBehaviour
 
         if (isValid)
         {
-            //Debug.Log("Data inserita correttamente: " + parsedDate.ToShortDateString());
+#if !EXTENDED_BUILD && !UNITY_EDITOR
+            DateTime ClampYear(DateTime dt)
+            {
+                // i'm not expecting that this project will be used in 21XX or in the past :)
+                int currentCy = (dt.Year / 100) * 100; //just training myself to write a general case
+                return dt.Year > (currentCy + 100)
+                    ? dt.AddYears((currentCy + 100) - dt.Year) :
+                        dt.Year < (currentCy - 100) 
+                            ? dt.AddYears((currentCy - 100) - dt.Year) : dt;
+            }
 
-            dateInputField.textComponent.color = Color.black;
+            //limit date in current century +/- 1
+            validatedDate = ClampYear(parsedDate);
+#else
             validatedDate = parsedDate;
+#endif
+            dateInputField.textComponent.color = Color.black;
+            
             hasValidDate = true;
             OnDateSuccessfullyValidated?.Invoke();
         }
         else
         {
-            //Debug.LogWarning("Formato data non valido! Usa gg/mm/aaaa");
+            CustomLogger.LogWarning("Formato data non valido! Usa gg/mm/aaaa");
 
             // UI visual error indication
             dateInputField.textComponent.color = Color.red;
