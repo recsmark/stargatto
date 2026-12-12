@@ -1,4 +1,4 @@
-using MoonPhaseCalc;
+using MoonPhase;
 using System;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,7 +31,7 @@ public class MoonPhaseSpriteController : MonoBehaviour, IPointerEnterHandler, IP
     [SerializeField] private Sprite[] northernPhaseSprites = new Sprite[8];
     //Southern view mirrors the northern view
 
-    private MoonPhase.PhaseResult _lastPhaseResult;
+    private MoonPhase.MoonPhase.PhaseResult _lastPhaseResult;
 
     private void Start()
     {
@@ -72,22 +72,22 @@ public class MoonPhaseSpriteController : MonoBehaviour, IPointerEnterHandler, IP
     private void HandleDateSuccessfullyValidated()
     {
         HemisphereSide hemisphere = GetHemisphereSide();
-        MoonPhase.PhaseResult result = MoonPhase.Calculate(dateValidator.validatedDate, hemisphere);
+        MoonPhase.MoonPhase.PhaseResult result = MoonPhase.MoonPhase.Calculate(dateValidator.validatedDate, hemisphere);
         ApplySpriteForPhase(result.PhaseIndex, result.Hemisphere);
     }
 
-    public MoonPhase.PhaseResult ApplyCurrentPhase()
+    public MoonPhase.MoonPhase.PhaseResult ApplyCurrentPhase()
     {
         HemisphereSide hemisphere = GetHemisphereSide();
-        MoonPhase.PhaseResult result = MoonPhase.UtcNow(hemisphere);
+        MoonPhase.MoonPhase.PhaseResult result = MoonPhase.MoonPhase.UtcNow(hemisphere);
         ApplyResult(result);
         return result;
     }
 
-    public MoonPhase.PhaseResult ApplyPhaseFromJ2000Days(double daysFromJ2000)
+    public MoonPhase.MoonPhase.PhaseResult ApplyPhaseFromJ2000Days(double daysFromJ2000)
     {
         HemisphereSide hemisphere = GetHemisphereSide();
-        MoonPhase.PhaseResult result = MoonPhase.CalculateFromJ2000Days(daysFromJ2000, hemisphere);
+        MoonPhase.MoonPhase.PhaseResult result = MoonPhase.MoonPhase.CalculateFromJ2000Days(daysFromJ2000, hemisphere);
         ApplyResult(result);
         return result;
     }
@@ -105,7 +105,7 @@ public class MoonPhaseSpriteController : MonoBehaviour, IPointerEnterHandler, IP
             uiImage.sprite = selected;
     }
 
-    private void ApplyResult(MoonPhase.PhaseResult result)
+    private void ApplyResult(MoonPhase.MoonPhase.PhaseResult result)
     {
         _lastPhaseResult = result;
         ApplySpriteForPhase(result.PhaseIndex, result.Hemisphere);
@@ -137,7 +137,7 @@ public class MoonPhaseSpriteController : MonoBehaviour, IPointerEnterHandler, IP
         if (tooltipLabel == null || _lastPhaseResult == null)
             return;
 
-        tooltipLabel.text = MoonPhase.FormatPhaseName(_lastPhaseResult.PhaseType);
+        tooltipLabel.text = MoonPhase.MoonPhase.FormatPhaseName(_lastPhaseResult.PhaseType);
     }
 
     private HemisphereSide GetHemisphereSide()

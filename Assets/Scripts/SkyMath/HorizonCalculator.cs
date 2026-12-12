@@ -4,7 +4,7 @@ using UnityEngine;
 public struct HorizonData
 {
     public float CenterY;
-    public float Radius;        // Sempre positivo (pronto per jsPDF e LineRenderer)
+    public float Radius;
     public Vector3 NorthPos;
     public Vector3 SouthPos;
     public Vector3 EastPos;
@@ -35,7 +35,6 @@ public static class HorizonCalculator
             centerY = -yOffset;
         }
 
-        // Mantiene la logica originale di inversione dei punti cardinali per emisfero
         //float cardinalRadius = Mathf.Sign(latitude) * radius;
 
         return new HorizonData

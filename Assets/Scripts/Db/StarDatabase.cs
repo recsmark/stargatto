@@ -1,16 +1,11 @@
-﻿using JetBrains.Annotations;
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq; // needed for Map.All
-using System.Numerics;
 using Unity.Collections.LowLevel.Unsafe; // needed for WebGL
 using UnityEngine;
-using UnityEngine.Analytics;
-using UnityEngine.Networking;
-using UnityEngine.UIElements;
 
 public class StarDatabase: MonoBehaviour
 {

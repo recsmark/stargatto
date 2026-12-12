@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems; // mouse input
 using UnityEngine.UI; //Image / Button
-using UnityEngine.UIElements;
 
 //
 //Update the sky with the new position

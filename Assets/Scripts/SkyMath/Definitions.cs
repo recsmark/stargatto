@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using static ColorCalculator;
@@ -65,9 +64,13 @@ public static class GameConst
     public static readonly Vector3 PolarZ = new Vector3(0f, 0f, 1f); // Z-Axis, toward North pole
 }
 
-public enum ProjectionType { STHEREOGRAPHIC = 0, EQ_AZIMUTHAL = 1 }
+public enum ProjectionType : uint
+{ 
+    STHEREOGRAPHIC = 0, 
+    EQ_AZIMUTHAL = 1 
+}
 
-public enum LinkType
+public enum LinkType : uint
 {
     NO_LINK_TYPE = 0,
     CONSTELLATION = 1,
@@ -75,7 +78,7 @@ public enum LinkType
     GEOMETRY = 3
 }
 
-public enum PlanetId
+public enum PlanetId : uint
 {
     UNKNOWN = 0,
     MERCURY = 1,

@@ -8,7 +8,7 @@ using UnityEngine;
 public class DistanceRuler : MonoBehaviour
 {
     [Header("Visibilita' rispetto alla Camera")]
-    public Camera targetCamera; // Se vuoto usa Camera.main
+    public Camera targetCamera;
     public float minCameraHeightFromPlane = 0.5f;
     public float fadeStartHeight = 5;
     public float fadeEndHeight = 10f;

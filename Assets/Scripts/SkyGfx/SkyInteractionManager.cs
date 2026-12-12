@@ -1,6 +1,4 @@
 ﻿using System; //dateTime
-using System.Globalization;
-using System.Security.Cryptography.X509Certificates;
 using TMPro; // TextMeshPro
 using UnityEngine;
 using UnityEngine.Events;

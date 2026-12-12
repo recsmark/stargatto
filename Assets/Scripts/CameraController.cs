@@ -1,9 +1,4 @@
-﻿using System;
-using System.Runtime.InteropServices.WindowsRuntime;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
+﻿using UnityEngine;
 
 public class CameraController : MonoBehaviour
 {

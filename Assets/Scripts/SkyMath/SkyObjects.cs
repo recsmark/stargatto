@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
 using UnityEngine;
-using static ColorCalculator;
 using static UniversalConst;
 
 public abstract class SkyObject

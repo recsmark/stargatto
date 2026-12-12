@@ -1,11 +1,6 @@
 ﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 
-using Vec3 = UnityEngine.Vector3;
 using Matr4x4 = UnityEngine.Matrix4x4;
-using Quat = UnityEngine.Quaternion;
 
 // This class calculates Precessor as defined in method of Vondrák
 // ref.: Vondrak, J., Capitaine, N., & Wallace, P. (2011) — "New precession expressions, valid for long time intervals", Astronomy & Astrophysics, 534, A22

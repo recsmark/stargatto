@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace MoonPhaseCalc
+namespace MoonPhase
 {
     public enum HemisphereSide
     {

@@ -1,7 +1,6 @@
 using System;
 using TMPro;
 using UnityEngine;
-using System.Globalization; // InvariantCulture
 
 public class LocationValidator : MonoBehaviour
 {
