@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public static class BuildAutomator
 {
     private const string ExtendedSymbol = "EXTENDED_BUILD";
     private const string ReleaseFolder = "Release";
-    private const string ExtendedFolder = "Official";
+    private const string ExtendedFolder = "Extended";
     private static readonly string[] Scenes = { "Assets/Scenes/SkyMap2D.unity", "Assets/Scenes/Constellation3D.unity" };
 
     public enum PlatformOption
@@ -71,7 +73,9 @@ public static class BuildAutomator
 
             var options = new BuildPlayerOptions
             {
-                scenes = Scenes,
+                scenes = platformOption == PlatformOption.WebGL
+                         ? new[] { Scenes[0] } //only the main scene in WebGL build
+                         : Scenes,
                 locationPathName = outputPath,
                 target = buildTarget,
                 options = BuildOptions.None
@@ -141,6 +145,67 @@ public static class BuildAutomator
         if (list.Remove(symbol))
         {
             PlayerSettings.SetScriptingDefineSymbols(target, list.ToArray());
+        }
+    }
+}
+
+public class PlatformExcludeProcessor : IProcessSceneWithReport
+{
+    public int callbackOrder => 0;
+
+    //Define which class have to be removed from each builds
+    private static readonly Dictionary<BuildTarget, System.Type[]> ExclusionsByPlatform = new()
+    {
+        {
+            BuildTarget.WebGL,
+            new[] { typeof(ExcludeFromWebGL) }
+        }
+        //other possible cases
+        //,
+        //{
+        //    BuildTarget.Android,
+        //    new[] { typeof(ExcludeFromMobile), typeof(DebugPanelMarker) }
+        //},
+        //{
+        //    BuildTarget.StandaloneWindows64,
+        //    new[] { typeof(MobileOnlyControls) }
+        //}
+    };
+
+    public void OnProcessScene(Scene scene, BuildReport report)
+    {
+        // Play in editor: report is null
+        if (report == null)
+            return;
+
+        if (!ExclusionsByPlatform.TryGetValue(report.summary.platform, out System.Type[] typesToExclude))
+            return;
+
+        ExcludeTypesFromScene(scene, typesToExclude);
+    }
+
+    private static void ExcludeTypesFromScene(Scene scene, System.Type[] typesToExclude)
+    {
+        GameObject[] roots = scene.GetRootGameObjects();
+
+        foreach (System.Type type in typesToExclude)
+        {
+            foreach (GameObject root in roots)
+            {
+                if (root == null) //has already been destroyed?
+                    continue;
+
+                //check all gameobject that have a component of [type] in hierarchy
+                Component[] targets = root.GetComponentsInChildren(type, true);
+
+                foreach (Component target in targets)
+                {
+                    if (target != null && target.gameObject != null)
+                    {
+                        UnityEngine.Object.DestroyImmediate(target.gameObject);
+                    }
+                }
+            }
         }
     }
 }
