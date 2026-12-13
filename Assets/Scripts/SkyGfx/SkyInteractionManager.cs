@@ -69,13 +69,30 @@ public class SkyInteractionManager : MonoBehaviour
             // take the first hit
             if (priorityHit == null)
             {
-                priorityHit = hits[0];
+                static Collider2D GetTopHit(Collider2D[] hits)
+                {
+                    //Collider2D best = null;
+                    //int bestOrder = int.MinValue;
+
+                    //foreach (Collider2D hit in hits)
+                    //{
+                    //    var sr = hit.GetComponent<SpriteRenderer>();
+                    //    int order = sr != null ? sr.sortingOrder : 0;
+
+                    //    if (best == null || order > bestOrder)
+                    //    {
+                    //        best = hit;
+                    //        bestOrder = order;
+                    //    }
+                    //}
+
+                    //return best;
+                    return hits[0]; //the above algorithm seems to not have any effect on lines
+                }
+
+                priorityHit = GetTopHit(hits);
             }
         }
-        //else if (oldHit != null)
-        //{
-        //    priorityHit = oldHit;
-        //}
 
         if (priorityHit != null)
         {

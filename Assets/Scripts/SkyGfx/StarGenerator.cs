@@ -114,6 +114,13 @@ public class StarGenerator : MonoBehaviour
     {
         ClearSky();
         GenerateSky();
+
+        //fix: set again the colour of already-discovered constellations
+        foreach (string id in visibleConstellations)
+        {
+            SetConstellationGlow(id, true);
+        }
+
     }
 
     public void SetObscurerState(bool active)
@@ -357,8 +364,8 @@ public class StarGenerator : MonoBehaviour
 
         LineRenderer lr = lineObj.AddComponent<LineRenderer>();
         lr.alignment = LineAlignment.TransformZ;
-        lr.positionCount = 2;
-        lr.sortingOrder = -1;
+        lr.positionCount = 2; //how many points
+        lr.sortingOrder = -(int)line.Type; //try to set priority in "z" (seems not working)
         lr.startWidth = lineWidth;
         lr.endWidth = lineWidth;
 
@@ -392,8 +399,9 @@ public class StarGenerator : MonoBehaviour
     {
         if (constellationLines.ContainsKey(constId))
         {
-            visibleConstellations.Add(constId); // Marked as visible
-            SetConstellationGlow(constId, true); // First glow
+            bool revealed = SetConstellationGlow(constId, true, true); // First glow
+            if (revealed)
+                visibleConstellations.Add(constId); // Marked as visible
         }
     }
 
@@ -465,7 +473,7 @@ public class StarGenerator : MonoBehaviour
         }
         //return isGlowing ? glowColor : normalColor;
 
-        return type switch
+        return type switch //fallback
         {
             LinkType.NO_LINK_TYPE => Color.clear,
             LinkType.CONSTELLATION => isGlowing ? glowColor : normalColor,
@@ -494,30 +502,37 @@ public class StarGenerator : MonoBehaviour
             throw new ArgumentNullException(nameof(allowedTypes));
         }
 
-        if (!skyGenerated) return;
+        if (!skyGenerated)
+            return;
 
         visibility = !visibility;
 
-            foreach (var constId in database.constellationDict.Keys)
+        foreach (var constId in database.constellationDict.Keys)
+        {
+            //if (database.constellationDict[constId].type == LinkType.GEOMETRY)
+            //    continue;
+            if (!allowedTypes.Contains(database.constellationDict[constId].type))
+                continue;
+
+            if (constellationLines.ContainsKey(constId))
             {
-                //if (database.constellationDict[constId].type == LinkType.GEOMETRY)
-                //    continue;
-                if (!allowedTypes.Contains(database.constellationDict[constId].type))
-                    continue;
+                //this block enables tooltip
+                if (visibility)
+                    visibleConstellations.Add(constId);
+                else if (visibleConstellations.Contains(constId)) //impicit && !visibility
+                    visibleConstellations.Remove(constId);
 
-                if (constellationLines.ContainsKey(constId))
+                Color targetColor = hiddenColor;
+                if (visibleConstellations.Contains(constId) || visibility)
+                    targetColor = DetermineColor(constId);
+
+                foreach (LineRenderer lr in constellationLines[constId])
                 {
-                    Color targetColor = hiddenColor;
-                    if (visibleConstellations.Contains(constId) || visibility)
-                        targetColor = DetermineColor(constId);
-
-                    foreach (LineRenderer lr in constellationLines[constId])
-                    {
-                        lr.startColor = targetColor;
-                        lr.endColor = targetColor;
-                    }
+                    lr.startColor = targetColor;
+                    lr.endColor = targetColor;
                 }
             }
+        }
     }
 
     public void HighlightPlanets()
@@ -532,13 +547,11 @@ public class StarGenerator : MonoBehaviour
         reveal = false; //!
         foreach (var constId in database.constellationDict.Keys)
         {
-            //geometry can't be discovered or uncovered
+            //geometry can't be discovered or undiscovered
             if (database.constellationDict[constId].type == LinkType.GEOMETRY)
                 continue;
 
-            bool flag = SetConstellatioHidden(constId);
-            if (flag)
-                visibleConstellations.Remove(constId); // Marked as not visible
+            HideConstellation(constId);
         }
     }
 
@@ -547,24 +560,31 @@ public class StarGenerator : MonoBehaviour
         grid.ToggleGrid();
     }
 
-    public void SetConstellationGlow(string constId, bool isGlowing)
+    public bool SetConstellationGlow(string constId, bool glow, bool newDiscover = false)
     {
-        if (!skyGenerated) return;
+        if (!skyGenerated) 
+            return false;
 
-        if (constellationLines.ContainsKey(constId) && (visibleConstellations.Contains(constId) || skyRevealed))
+        if (constellationLines.ContainsKey(constId) &&
+            (newDiscover ||
+            (visibleConstellations.Contains(constId) || skyRevealed))) //already discovered to enable glow
         {
             //geometry can't be discovered or uncovered
             if (database.constellationDict[constId].type == LinkType.GEOMETRY)
-                return;
+                return false;
 
-            Color targetColor = DetermineColor(constId, isGlowing);
+            Color targetColor = DetermineColor(constId, glow);
 
             foreach (LineRenderer lr in constellationLines[constId])
             {
                 lr.startColor = targetColor;
                 lr.endColor = targetColor;
             }
+
+            return true;
         }
+
+        return false;
     }
 
     public bool SetConstellatioHidden(string constId)
