@@ -42,10 +42,14 @@ public static class UniversalConst
 public static class GameConst
 {
     //object names
-    public static readonly string starPrefix = "Star_";
-    public static readonly string planetPrefix = "Planet_";
-    public static readonly string linePrefix = "Line_";
-    public static readonly string haloPrefix = "Halo_";
+    //must all terminate with "_"
+    public static string prefix = "_";
+    private static string AddPrefix(string name) => name.EndsWith(prefix) ? name : name + prefix;
+    public static readonly string starPrefix = AddPrefix("Star_");
+    public static readonly string planetPrefix = AddPrefix("Planet_");
+    public static readonly string linePrefix = AddPrefix("Line_");
+    public static readonly string polyPrefix = AddPrefix("Poly_");
+    public static readonly string haloPrefix = AddPrefix("Halo_");
 
     //Labels
 #if UNITY_5_3_OR_NEWER
@@ -54,9 +58,10 @@ public static class GameConst
 #else //side project
     private const bool IsEng = false;
 #endif
-    // also include a leading space!
-    public static string LightYearLabel => IsEng ? " ly" : " a.l.";
-    public static string ParsecLabel => " pc";
+    // also include a leading space! "_" will become a space
+    public static string LightYearLabel => IsEng ? "_ly" : "_a.l.";
+    public static string ParsecLabel => "_pc";
+    public static string MagLabel => "M:_";
 
     //Versors : avoids my confusion between Z-axis and Vector3.Up (which is Y)
     public static readonly Vector3 EquatX = new Vector3(1f, 0f, 0f); // X-Axis, toward Vernal point

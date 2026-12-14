@@ -1,5 +1,6 @@
 using TMPro; // Needed TextMeshPro
 using UnityEngine;
+using CmdMapper; //ScreenSide
 
 public class StarPanel : MonoBehaviour
 {
@@ -9,6 +10,25 @@ public class StarPanel : MonoBehaviour
 
     [Tooltip("TooltipText")]
     public TextMeshProUGUI label;
+
+    private Vector2 defaultSize;
+    private bool savedDefaultSizes;
+    private const float delta = 100f; // Margine totale in pixel schermo
+
+    private ScreenSide _inputSide = ScreenSide.None;
+    private ScreenSide inputSide
+    {
+        get => _inputSide;
+        set
+        {
+            _inputSide = value;
+        }
+    }
+
+    private void Start()
+    {
+        inputSide = ScreenSide.None;
+    }
 
     public float width
     {
@@ -28,15 +48,110 @@ public class StarPanel : MonoBehaviour
 
     public void setMainPosition()
     {
-        setPosition();
+#if UNITY_WEBGL
+        if (inputSide != ScreenSide.None)
+            setPositionFromTouch();
+        else
+#endif
+            setPositionFromMouse();
     }
 
     public void setSecondaryPosition()
     {
-        setPosition(false);
+#if UNITY_WEBGL
+        if (inputSide != ScreenSide.None)
+            setPositionFromTouch(false);
+        else
+#endif
+            setPositionFromMouse(false);
     }
 
-    public void setPosition(bool main = true) //temp main unused
+#if UNITY_WEBGL
+    public void overrideSide(ScreenSide side)
+    {
+        inputSide = side;
+    }
+
+    private void setPositionFromTouch(bool main = true)
+    {
+        //move on the border, mouse vs finger!
+        RectTransform rt = GetComponent<RectTransform>();
+        UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+
+        // Salva le dimensioni originali al primo utilizzo
+        if (!savedDefaultSizes && rt.rect.width > 0f && rt.rect.height > 0f)
+        {
+            defaultSize = rt.rect.size;
+            savedDefaultSizes = true;
+        }
+
+        float scaleX = rt.lossyScale.x > 0f ? rt.lossyScale.x : 1f;
+        float scaleY = rt.lossyScale.y > 0f ? rt.lossyScale.y : 1f;
+
+        bool isTopOrBottom = inputSide == ScreenSide.Top || inputSide == ScreenSide.Bottom;
+        bool isLeftOrRight = inputSide == ScreenSide.Left || inputSide == ScreenSide.Right;
+
+        float targetWidth = isTopOrBottom
+                ? (Screen.width - delta) / scaleX
+                : (savedDefaultSizes ? defaultSize.x : rt.rect.width);
+
+        float targetHeight = isLeftOrRight
+            ? (Screen.height - delta) / scaleY
+            : (savedDefaultSizes ? defaultSize.y : rt.rect.height);
+
+        rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, targetWidth);
+        rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, targetHeight);
+
+        // update layout
+        Canvas.ForceUpdateCanvases();
+
+        float halfHeight = rt.rect.height * 0.5f * scaleY;
+        float halfWidth = rt.rect.height * 0.5f * scaleX;
+
+        float x = Screen.width * 0.5f;
+        float y = Screen.height * 0.5f;
+
+        switch (inputSide)
+        {
+            case (ScreenSide.Bottom):
+                y = delta + halfHeight;
+                break;
+            case (ScreenSide.Top):
+                y = Screen.height - delta - halfHeight;
+                break;
+            case (ScreenSide.Left):
+                x = Screen.width - halfWidth;
+                break;
+            case (ScreenSide.Right):
+                x = halfWidth;
+                break;
+            default:
+                break;
+        }
+
+        transform.position = new Vector2(x, y);
+
+        //force label to adapt the mobile version
+        if (label != null)
+        {
+            float textPadding = 30f; 
+            RectTransform textRt = label.rectTransform;
+
+            textRt.pivot = new Vector2(0.5f, 0.5f);
+            textRt.anchoredPosition = Vector2.zero;
+
+            textRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(0f, targetWidth - textPadding));
+            textRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(0f, targetHeight - textPadding));
+
+            label.ForceMeshUpdate();
+        }
+    }
+#else
+    public void overrideSide(ScreenSide side) {}
+#endif
+
+    private void setPositionFromMouse(bool main = true)
     {
         RectTransform rect = GetComponent<RectTransform>();
         Vector2 mouse = Input.mousePosition;
@@ -51,9 +166,9 @@ public class StarPanel : MonoBehaviour
         //does not allocate other memory
         void AssignPivot(ref float pivot, ref float currOffset)
         {
-            if (currOffset > 0) 
+            if (currOffset > 0)
                 pivot = 0f;
-            else if (currOffset < 0) 
+            else if (currOffset < 0)
                 pivot = 1f;
         }
 
@@ -75,8 +190,8 @@ public class StarPanel : MonoBehaviour
 
         //local function (C#) instead of lambda (from C++)
         //does not allocate other memory
-        void AdjustPivot(ref float pivot, ref float currOffset, 
-                         float max, float min, float screenLimit, 
+        void AdjustPivot(ref float pivot, ref float currOffset,
+                         float max, float min, float screenLimit,
                          float origOffset, float size)
         {
             if (pivot == 0.5f)
@@ -96,7 +211,7 @@ public class StarPanel : MonoBehaviour
 
         // Adjust pivots, then apply
         AdjustPivot(ref pivotY, ref currOffsetY, expectedTop, expectedBottom, Screen.height, offset.y, !main ? h : 0f);
-        AdjustPivot(ref pivotX, ref currOffsetX, expectedRight, expectedLeft, Screen.width, offset.x,  !main ? w : 0f);
+        AdjustPivot(ref pivotX, ref currOffsetX, expectedRight, expectedLeft, Screen.width, offset.x, !main ? w : 0f);
         rect.pivot = new Vector2(pivotX, pivotY);
 
         // Clamp and lock to the border if needed

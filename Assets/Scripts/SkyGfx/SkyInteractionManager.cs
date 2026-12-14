@@ -1,11 +1,37 @@
-﻿using System; //dateTime
+﻿//#define USE_POLY //in standalone
+
+#if UNITY_WEBGL
+#define USE_POLY
+#endif
+
+using System; //dateTime
+using System.Collections.Generic;
 using TMPro; // TextMeshPro
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 public class SkyInteractionManager : MonoBehaviour
 {
+#if UNITY_WEBGL
+    [Header("Touch Settings")]
+    [SerializeField] private float touchHitRadius = 0.2f;
+    [SerializeField] private float holdThreshold = 0.25f;   // Tempo per attivare l'hover
+    [SerializeField] private float doubleTapWindow = 0.25f; // Finestra per il doppio tap
+    [SerializeField] private float dragThresholdPixels = 18f;
+
+    private float touchStartTime;
+    private bool isTouchHolding;
+    private bool touchStartedOnUI;
+
+    private string pendingTapConstId;
+    private float lastTapTime;
+
+    private Vector2 touchStartPos;
+    private bool isTouchDragging;
+#endif
+
     [Header("Riferimenti")]
     public StarGenerator starGenerator;
     public StarContainer skyContainer;
@@ -25,169 +51,75 @@ public class SkyInteractionManager : MonoBehaviour
     //public TextMeshProUGUI tooltipText;
     //public Vector2 tooltipOffset = new Vector2(15f, -15f); // Cursor offset
 
-    private string currentHoveredConstellation = "";
+    private string currentHoveredConstellation = null;
     private AppLanguage currentLanguage = AppLanguage.Italian; //see UIManager
+    private bool disableMouse = false;
+
+#if USE_POLY
+    //tracking already selected polygons
+    private readonly Dictionary<Collider2D, int> polygonOrder = new Dictionary<Collider2D, int>();
+    private int selectionCounter = 0;
+#endif
 
     void Awake()
     {
-        UIManager.Instance.onChangeLang += SetCurrentLanguage;
+        if (UIManager.Instance)
+            UIManager.Instance.onChangeLang += SetCurrentLanguage;
+        starGenerator.OnSkyReset += Clear;
+    }
+
+    void OnDestroy()
+    {
+        if (UIManager.Instance)
+            UIManager.Instance.onChangeLang -= SetCurrentLanguage;
+        starGenerator.OnSkyReset -= Clear;
+    }
+
+    void Clear()
+    {
+#if USE_POLY
+        polygonOrder.Clear();
+#endif
     }
 
     void Update()
     {
-        // 1. Reset tooltip every frame
-        tooltip.enable(false, 0);
-        tooltip.enable(false, 1);
-        string newHoveredConstellation = "";
+        string newHoveredConstellation = null;
+            // Reset tooltip every frame
+            tooltip.enable(false, 0);
+            tooltip.enable(false, 1);
 
-        // 2. Convert mouse position
-        Vector2 mousePosition = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+#if UNITY_WEBGL
+        bool touchActive = Touchscreen.current != null && (
+        Touchscreen.current.primaryTouch.press.isPressed ||
+        Touchscreen.current.primaryTouch.press.wasReleasedThisFrame ||
+        pendingTapConstId != null);
 
-        // 3. Calculate the hit with 2D "ray"
-        Collider2D[] hits = Physics2D.OverlapPointAll(mousePosition);
-        //Collider2D oldHit = Physics2D.OverlapPoint(mousePosition);
-        Collider2D priorityHit = null;
-
-        if (hits.Length > 0)
+        if (touchActive)
         {
-            if (EventSystem.current.IsPointerOverGameObject())
-            {
-                // ignore inputs, prevents discovering constellation under bars
+            if (UIManager.Instance && Time.unscaledTime < UIManager.Instance.touchBlockedUntil)
                 return;
-            }
 
-            // gives priority to star colliders (CircleCollider2D)
-            foreach (Collider2D col in hits)
-            {
-                if (col is CircleCollider2D)
-                {
-                    priorityHit = col;
-                    break;
-                }
-            }
-
-            // take the first hit
-            if (priorityHit == null)
-            {
-                static Collider2D GetTopHit(Collider2D[] hits)
-                {
-                    //Collider2D best = null;
-                    //int bestOrder = int.MinValue;
-
-                    //foreach (Collider2D hit in hits)
-                    //{
-                    //    var sr = hit.GetComponent<SpriteRenderer>();
-                    //    int order = sr != null ? sr.sortingOrder : 0;
-
-                    //    if (best == null || order > bestOrder)
-                    //    {
-                    //        best = hit;
-                    //        bestOrder = order;
-                    //    }
-                    //}
-
-                    //return best;
-                    return hits[0]; //the above algorithm seems to not have any effect on lines
-                }
-
-                priorityHit = GetTopHit(hits);
-            }
+            disableMouse = true; //forever
+            newHoveredConstellation = HandleTouchInput();
         }
-
-        if (priorityHit != null)
+        else
+#endif
+        if (Mouse.current != null && !disableMouse)
         {
-            string objName = priorityHit.gameObject.name;
-            //CustomLogger.Log($"[RAYCAST] Ho toccato: {objName}");
-
-            if (objName.StartsWith(GameConst.starPrefix) || objName.StartsWith(GameConst.planetPrefix))
-            {
-                // Get star ID from name (es: from "Star_123" to "123") ...
-                uint starId = uint.Parse(objName.Split('_')[1]);
-
-                // ... and use in dictionary to retrieve name
-                if (starGenerator.database.pointDict.ContainsKey(starId))
-                {
-                    SkyObject point = starGenerator.database.pointDict[starId];
-                    switch (point)
-                    {
-                        case Star star:
-                            if (star.mainStar)
-                            {
-                                ShowStarTooltip(ref star, star.binCount);
-                            }
-
-                            if (star.binCount == 1)
-                            {
-                                //2nd star
-                                Star star2 = starGenerator.database.pointDict[star.idsBins[0]] as Star;
-                                if (star2 != null)
-                                    Show2ndStarTooltip(ref star2, star2.binCount, star.name);
-                            }
-                            break;
-                        case Planet planet:
-                            ShowPlanetTooltip(ref planet);
-                            break;
-                        default:
-                            break;
-                }
-
-                }
-            }
-            else if (objName.StartsWith(GameConst.linePrefix))
-            {
-                // Get constellation ID from name (es: from "Line_Ori" to "Ori") ..
-                string constId = objName.Split('_')[1];
-
-                // search only if already visible
-                if (starGenerator.skyRevealed || starGenerator.visibleConstellations.Contains(constId))
-                {
-                    newHoveredConstellation = constId;
-                    // ... and use in dictionary to retrieve name
-                    if (starGenerator.database.constellationDict.ContainsKey(constId))
-                    {
-                        string fullName = currentLanguage == AppLanguage.Italian ? starGenerator.database.constellationDict[constId].itaName
-                             : starGenerator.database.constellationDict[constId].itaName;
-
-                        ShowTooltip(fullName, true);
-                    }
-                    else
-                    {
-                        CustomLogger.Log($"[DB] costellazione mancante: {constId}");
-                    }
-                }
-
-                // Discover lines by left click
-                if (Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_LEFT))
-                {
-                    if (!starGenerator.visibleConstellations.Contains(constId))
-                    {
-                        starGenerator.RevealConstellation(constId);
-                    }
-
-                    // Call level 2 details (TODO)
-                    OpenDetailsPanel(constId, "Constellation");
-                }
-                //hide lines by right click
-                else if (Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_RIGHT))
-                {
-                    if (starGenerator.visibleConstellations.Contains(constId))
-                    {
-                        starGenerator.HideConstellation(constId);
-                    }
-                }
-            }
+            newHoveredConstellation = HandleMouseInput();
         }
 
         // --- GLOW when HOVER on constellation ---
 
         // Remove glow if needed
-        if (currentHoveredConstellation != "" && currentHoveredConstellation != newHoveredConstellation)
+        if (currentHoveredConstellation != null && currentHoveredConstellation != newHoveredConstellation)
         {
             starGenerator.SetConstellationGlow(currentHoveredConstellation, false);
         }
 
         // Apply glow if constellation hit
-        if (newHoveredConstellation != "" && newHoveredConstellation != currentHoveredConstellation)
+        if (newHoveredConstellation != null && newHoveredConstellation != currentHoveredConstellation)
         {
             starGenerator.SetConstellationGlow(newHoveredConstellation, true);
         }
@@ -198,8 +130,351 @@ public class SkyInteractionManager : MonoBehaviour
         UpdateGameUI();
     }
 
+    #region Input_Handlers
+
+    private bool TryScreenToWorld(Vector2 screenPos, out Vector2 worldPos)
+    {
+        // Scarta Infinity, -Infinity e NaN
+        if (!float.IsFinite(screenPos.x) || !float.IsFinite(screenPos.y))
+        {
+            worldPos = Vector2.zero;
+            return false;
+        }
+
+        // ignore if out of game window
+        if (screenPos.x < 0 || screenPos.x > Screen.width || screenPos.y < 0 || screenPos.y > Screen.height)
+        {
+            worldPos = Vector2.zero;
+            return false;
+        }
+
+        worldPos = mainCamera.ScreenToWorldPoint(screenPos);
+        return true;
+    }
+
+    private string HandleMouseInput()
+    {
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            return null;
+
+        Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
+        if (!TryScreenToWorld(mouseScreenPos, out Vector2 worldPos))
+            return null;
+        Collider2D[] hits = Physics2D.OverlapPointAll(worldPos);
+
+#if USE_POLY
+        Collider2D priorityHit = GetPriorityHit(hits, usePolygons: true, advanceCycle: false);
+#else
+        Collider2D priorityHit = GetPriorityHit(hits, usePolygons: false);
+#endif
+        if (priorityHit == null)
+            return null;
+
+        string objName = priorityHit.gameObject.name;
+
+        if (IsSkyObject(objName))
+        {
+            HandleSkyObjectHit(objName);
+            return null;
+        }
+#if USE_POLY
+        if (objName.StartsWith(GameConst.polyPrefix))
+#else
+        if (objName.StartsWith(GameConst.linePrefix))
+#endif
+        {
+            string constId = objName.Split(GameConst.prefix)[1];
+            string hovered = HandleConstellationHover(constId);
+
+            if (Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                RevealAndOpenConstellation(constId);
+            }
+            else if (Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                HideConstellation(constId);
+                return null; //?
+            }
+
+            return hovered;
+        }
+
+        return null;
+    }
+
+#if UNITY_WEBGL
+    private string HandleTouchInput()
+    {
+        // manage counting of pending first tap
+        if (pendingTapConstId != null && Time.time - lastTapTime > doubleTapWindow)
+        {
+            RevealAndOpenConstellation(pendingTapConstId);
+            string idCopy = pendingTapConstId;
+            pendingTapConstId = null;
+            return idCopy;
+        }
+
+        var touch = Touchscreen.current.primaryTouch;
+        Vector2 screenPos = touch.position.ReadValue();
+
+        // 1 - First touch
+        if (touch.press.wasPressedThisFrame)
+        {
+            touchStartedOnUI = EventSystem.current != null &&
+                               EventSystem.current.IsPointerOverGameObject(touch.touchId.ReadValue());
+            touchStartTime = Time.time;
+            touchStartPos = screenPos;
+            isTouchHolding = false;
+            isTouchDragging = false;
+            return null;
+        }
+
+        if (touchStartedOnUI)
+            return null;
+
+        // 2 - Continuous touch
+        if (touch.press.isPressed)
+        {
+            // already counted as touch or drag, wait for release
+            if (isTouchDragging)
+                return null;
+
+            // Drag only over the treshold
+            if (!isTouchHolding && (screenPos - touchStartPos).sqrMagnitude > dragThresholdPixels * dragThresholdPixels)
+            {
+                isTouchDragging = true;
+                pendingTapConstId = null; // Unset pending taps
+                return null;
+            }
+
+            if (Time.time - touchStartTime >= holdThreshold)
+            {
+                isTouchHolding = true;
+                pendingTapConstId = null; // Unset pending taps
+
+                if (!TryScreenToWorld(screenPos, out Vector2 worldPos))
+                    return null;
+
+                Collider2D[] hits = Physics2D.OverlapCircleAll(worldPos, touchHitRadius);
+
+                // advanceCycle: try to avoid collision with polygons, TBD
+                Collider2D priorityHit = GetPriorityHit(hits, usePolygons: true, advanceCycle: false);
+                if (priorityHit == null)
+                    return null;
+
+                string objName = priorityHit.gameObject.name;
+
+                //CmdMapper.ScreenSide side = screenPos.x < Screen.width * 0.5f
+                //                          ? CmdMapper.ScreenSide.Left : CmdMapper.ScreenSide.Right;
+                CmdMapper.ScreenSide side = screenPos.y < Screen.height * 0.5f
+                                          ? CmdMapper.ScreenSide.Top : CmdMapper.ScreenSide.Bottom;
+                tooltip.enable(false, 0);
+                tooltip.enable(false, 1);
+
+                if (IsSkyObject(objName))
+                {
+                    HandleSkyObjectHit(objName, side);
+                    return null;
+                }
+
+                if (objName.StartsWith(GameConst.polyPrefix))
+                {
+                    string constId = objName.Split(GameConst.prefix)[1];
+                    return HandleConstellationHover(constId, side);
+                }
+            }
+            return null;
+        }
+
+        // Release touch
+        if (touch.press.wasReleasedThisFrame)
+        {
+            // release after a drag, do nothing
+            if (isTouchDragging)
+            {
+                isTouchDragging = false;
+                return null;
+            }
+
+            // release after a hold
+            if (isTouchHolding)
+            {
+                tooltip.enable(false, 0);
+                tooltip.enable(false, 1);
+                isTouchHolding = false;
+                return null;
+            }
+
+            // release after a (short) touch : a tap
+            Vector2 worldPos = mainCamera.ScreenToWorldPoint(screenPos);
+            Collider2D[] hits = Physics2D.OverlapCircleAll(worldPos, touchHitRadius);
+            Collider2D priorityHit = GetPriorityHit(hits, usePolygons: true, advanceCycle: true);
+
+            if (priorityHit == null)
+                return null;
+
+            string objName = priorityHit.gameObject.name;
+
+            if (objName.StartsWith(GameConst.polyPrefix))
+            {
+                string constId = objName.Split(GameConst.prefix)[1];
+
+                // timer for double tap
+                if (pendingTapConstId != null && Time.time - lastTapTime <= doubleTapWindow)
+                {
+                    HideConstellation(pendingTapConstId);
+                    pendingTapConstId = null;
+                }
+                else
+                {
+                    // waiting for 2nd tap
+                    pendingTapConstId = constId;
+                    lastTapTime = Time.time;
+                }
+            }
+        }
+
+        return null;
+    }
+#endif
+    #endregion
+
+    #region Input_Functions
+
+    // First priority to points (CircleCollider2D).
+    // else use PolygonCollider2D or EdgeCollider2D
+    private Collider2D GetPriorityHit(Collider2D[] hits, bool usePolygons, bool advanceCycle = true)
+    {
+        if (hits == null || hits.Length == 0)
+            return null;
+
+        // Points
+        foreach (Collider2D col in hits)
+        {
+            if (col is CircleCollider2D)
+                return col;
+        }
+
+        // Lines
+        if (!usePolygons)
+        {
+            foreach (Collider2D col in hits)
+            {
+                if (col is EdgeCollider2D)
+                    return col;
+            }
+            return null;
+        }
+#if !USE_POLY
+        return null; //safe escape
+#else
+        //Polygons
+        Collider2D bestPoly = null;
+        int lowestOrder = int.MaxValue;
+
+        foreach (Collider2D col in hits)
+        {
+            if (col is PolygonCollider2D)
+            {
+                // if not found, order set to 0
+                polygonOrder.TryGetValue(col, out int order);
+
+                if (order < lowestOrder)
+                {
+                    lowestOrder = order;
+                    bestPoly = col;
+                }
+            }
+        }
+
+        //mouse continuously hover, TBD
+        // Lower the polygon priority in the dictionary
+        if (bestPoly != null && advanceCycle)
+        {
+            polygonOrder[bestPoly] = ++selectionCounter;
+        }
+        return bestPoly;
+#endif
+    }
+
+    private bool IsSkyObject(string objName)
+    {
+        return objName.StartsWith(GameConst.starPrefix) || objName.StartsWith(GameConst.planetPrefix);
+    }
+
+    private void HandleSkyObjectHit(string objName, CmdMapper.ScreenSide side = CmdMapper.ScreenSide.None)
+    {
+        uint starId = uint.Parse(objName.Split(GameConst.prefix)[1]);
+
+        if (!starGenerator.database.pointDict.TryGetValue(starId, out SkyObject point))
+            return;
+
+        switch (point)
+        {
+            case Star star:
+                if (star.mainStar)
+                {
+                    ShowStarTooltip(ref star, side, star.binCount);
+                }
+
+                if (star.binCount == 1)
+                {
+                    //2nd star
+                    Star star2 = starGenerator.database.pointDict[star.idsBins[0]] as Star;
+                    if (star2 != null)
+                        Show2ndStarTooltip(ref star2, side, star2.binCount, star.name);
+                }
+                break;
+
+            case Planet planet:
+                ShowPlanetTooltip(ref planet, side);
+                break;
+        }
+    }
+
+    private string HandleConstellationHover(string constId, CmdMapper.ScreenSide side = CmdMapper.ScreenSide.None)
+    {
+        if (!starGenerator.skyRevealed && !starGenerator.visibleConstellations.Contains(constId))
+            return null;
+
+        if (starGenerator.database.constellationDict.TryGetValue(constId, out var constData))
+        {
+            string fullName = currentLanguage == AppLanguage.Italian ? constData.itaName : constData.engName;
+            ShowTooltip(fullName, side, true);
+        }
+        else
+        {
+            CustomLogger.Log($"[DB] costellazione mancante: {constId}");
+            return null;
+        }
+
+        return constId;
+    }
+
+    private void RevealAndOpenConstellation(string constId)
+    {
+        if (!starGenerator.visibleConstellations.Contains(constId))
+        {
+            starGenerator.RevealConstellation(constId);
+        }
+#if EXTENDED_BUILD
+        // Call level 2 details (TODO)
+        OpenDetailsPanel(constId, "Constellation");
+#endif
+    }
+
+    private void HideConstellation(string constId)
+    {
+        if (starGenerator.visibleConstellations.Contains(constId))
+        {
+            starGenerator.HideConstellation(constId);
+        }
+    }
+
+#endregion
+
     // --- UTILITY METHODS ---
-    private void ShowStarTooltip(ref Star obj, byte count, bool isMain = true, bool sameName = false)
+    private void ShowStarTooltip(ref Star obj, CmdMapper.ScreenSide side, byte count, bool isMain = true, bool sameName = false)
     {
         static string AssignLetter(bool isMain, byte binCount)
         {
@@ -222,13 +497,13 @@ public class SkyInteractionManager : MonoBehaviour
             pointName += "_" + ss.hr.ToString(); //use hr to faster check lines 
         }
 #endif
-        string textToShow = pointName + "\nm " + obj.mag.ToString("0.00") + "\n" + (obj.dist * UniversalConst.PC_TO_LYEAR).ToString("0.00");
+        string textToShow = pointName + "\n" + GameConst.MagLabel + obj.mag.ToString("0.00") + "\n" + (obj.dist * UniversalConst.PC_TO_LYEAR).ToString("0.00");
         textToShow += GameConst.LightYearLabel;
 
-        ShowTooltip(textToShow, false, !isMain);
+        ShowTooltip(textToShow, side, false, !isMain);
     }
 
-    private void ShowPlanetTooltip(ref Planet obj)
+    private void ShowPlanetTooltip(ref Planet obj, CmdMapper.ScreenSide side = CmdMapper.ScreenSide.None)
     {
         string pointName = obj.name;
         string textToShow = pointName + "\nm " + obj.mag.ToString("0.00") + "\n" + (obj.dist).ToString("0.00");
@@ -238,27 +513,27 @@ public class SkyInteractionManager : MonoBehaviour
         else
             textToShow += " AU";
 
-        ShowTooltip(textToShow, false, false);
+        ShowTooltip(textToShow, side, false, false);
     }
 
-    private void Show2ndStarTooltip(ref Star star, byte count, string mainName)
+    private void Show2ndStarTooltip(ref Star star, CmdMapper.ScreenSide side, byte count, string mainName)
     {
-        ShowStarTooltip(ref star, count, false, mainName == star.name);
+        ShowStarTooltip(ref star, side, count, false, mainName == star.name);
     }
 
-    private void ShowTooltip(string textToShow, bool isConstellation = false, bool isBinary = false)
+    private void ShowTooltip(string textToShow, CmdMapper.ScreenSide side, bool isConstellation = false, bool isBinary = false)
     {
         byte index = isBinary ? (byte)1 : (byte)0;
-        tooltip.setFontSize(isConstellation);
-        tooltip.setText(textToShow, index);
-        tooltip.enable(true, index);
+        tooltip.setFontSize(isConstellation, side);
+        tooltip.setText(textToShow, index, side);
+        tooltip.enable(true, index, side);
     }
 
     // Detail panel function TODO
     public void OpenDetailsPanel(string targetId, string targetType)
     {
         // targetType can be "Star" or "Constellation"
-        CustomLogger.Log($"[PLACEHOLDER] Apertura pannello dettagli per: {targetType} con ID: {targetId}");
+        //CustomLogger.Log($"[PLACEHOLDER] Apertura pannello dettagli per: {targetType} con ID: {targetId}");
 
         // TODO: more detailed panels
     }
@@ -311,7 +586,6 @@ public class SkyInteractionManager : MonoBehaviour
         else
             bottomText += " - Stars :";
 
-        //bottomText += starGenerator.totalStars.ToString();
         bottomText += starGenerator.totalVisibleStars.ToString();
 
         if (ita)

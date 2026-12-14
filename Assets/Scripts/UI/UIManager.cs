@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems; // needed for UI interaction
 using UnityEngine.UI; // needed for slider
 using UnityEngine.Video;
+using UnityEngine.InputSystem;
 
 public enum AppLanguage
 {
@@ -70,13 +71,30 @@ public class UIManager : MonoBehaviour
     private bool isHelpOpen = false;
     private TextMeshProUGUI startText;
 
+#if UNITY_WEBGL
+    public float touchBlockedUntil = 0f; //disable touch for a moment after entering the game 
+    private void BlockTouch()
+    {
+        const float stopTouchs = 1f;
+        touchBlockedUntil = Mathf.Max(touchBlockedUntil, Time.unscaledTime + stopTouchs);
+    }
+#endif
+
     public Action<AppLanguage> onChangeLang;
 
     public string gameVersion
     {
         get
         {
+#if DEBUG
+            return Application.version + "-DEV";
+#elif UNITY_WEBGL
+            return Application.version + "-WEB";
+#elif EXTENDED_BUILD
+            return Application.version + "-MASTER";
+#else
             return Application.version;
+#endif
         }
     }
 
@@ -86,14 +104,22 @@ public class UIManager : MonoBehaviour
     public static UIManager Instance { get; private set; }
     private void Awake()
     {
-        // 2. Quando l'oggetto nasce, si auto-assegna a questa variabile globale
-        if (Instance == null)
+        if (Instance != null && Instance != this)
         {
-            Instance = this;
+            Destroy(gameObject);
+            return; // Evita che il resto di Awake() giri sul duplicato
         }
-        else
+
+        Instance = this;
+        ToggleCredits();
+    }
+
+    private void OnDestroy()
+    {
+        // Pulisce il riferimento statico se l'oggetto viene distrutto (es. cambio scena)
+        if (Instance == this)
         {
-            Destroy(gameObject); // Distrugge eventuali cloni indesiderati
+            Instance = null;
         }
     }
 
@@ -135,7 +161,6 @@ public class UIManager : MonoBehaviour
         if (!isInMenu && !webStartPanel.activeSelf && (!cameraController.enabled && !isHelpOpen))
         {
             ShowMainMenu();
-
         }
 #endif
         if (isInMenu)
@@ -145,37 +170,45 @@ public class UIManager : MonoBehaviour
             {
                 pressAnyBtnText.gameObject.SetActive(true);
 #if EXTENDED_BUILD || UNITY_EDITOR
-                switchBtn.SetActive(true);
+                if (switchBtn != null) //do not use ?. here
+                    switchBtn.SetActive(true);
 #endif
             }
         }
 
-        if (isInMenu && Input.anyKeyDown && 
-            !Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_LEFT) && 
-            !Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_RIGHT) && 
-            !Input.GetMouseButtonDown(CmdMapper.MouseButton.MOUSE_WHEEL_CLICK))
+        bool anyKeyboardKey = Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
+#if UNITY_WEBGL
+        bool anyTouchTap = Touchscreen.current != null
+            && Touchscreen.current.primaryTouch.press.wasPressedThisFrame
+            && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject(Touchscreen.current.primaryTouch.touchId.ReadValue()));
+#else
+        bool anyTouchTap = false;
+#endif
+        if (isInMenu && (anyKeyboardKey || anyTouchTap))
         {
-            if (!Input.GetKeyDown(KeyCode.Tab) && !Input.GetKeyDown(KeyCode.Escape))
+            if (((anyKeyboardKey && (!Keyboard.current.tabKey.wasPressedThisFrame 
+                                 &&  !Keyboard.current.escapeKey.wasPressedThisFrame)))
+                 || anyTouchTap)
             {
                 if (starDatabase != null && starDatabase.IsReady)
                 {
                     //accept the input only when DB is ready (2/2)
                     StartSimulation();
+#if UNITY_WEBGL
+                    if (anyTouchTap)
+                        BlockTouch();
+#endif
                     return;
                 }
             }
-        }        
+        }
 
         // 1. ESCAPE KEY management
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (anyKeyboardKey && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            if (isHelpOpen)
+            if (isInMenu)
             {
-                CloseHelp();
-            }
-            else if (creditPanel.activeSelf)
-            {
-                ToggleCredits();
+                //do nothing
             }
             else if (quitConfirmPanel != null && quitConfirmPanel.activeSelf)
             {
@@ -206,14 +239,18 @@ public class UIManager : MonoBehaviour
             }
         }
 
-        if (Input.GetKeyDown(KeyCode.Tab)) //Toggle Instructions (TAB)
+        //Key management
+        if (!anyKeyboardKey)
+            return;
+
+        if (Keyboard.current.tabKey.wasPressedThisFrame) //Toggle Instructions (TAB)
         {
             if (!isHelpOpen)
                 ShowHelp();
-            else
-                CloseHelp();
+            //else
+            //    CloseHelp();
         }
-        else if (Input.GetKeyDown(KeyCode.I)) //Toggle Light Pollution (I)
+        else if (Keyboard.current.iKey.wasPressedThisFrame) //Toggle Light Pollution (I)
         {
             if (!isHelpOpen && !isInMenu)
             {
@@ -223,7 +260,7 @@ public class UIManager : MonoBehaviour
                 }
             }
         }
-        else if (Input.GetKeyDown(KeyCode.H))
+        else if (Keyboard.current.hKey.wasPressedThisFrame)
         {
             if (!isHelpOpen && !isInMenu)
             {
@@ -233,7 +270,7 @@ public class UIManager : MonoBehaviour
                 }
             }
         }
-        else if (Input.GetKeyDown(KeyCode.G))
+        else if (Keyboard.current.gKey.wasPressedThisFrame)
         {
             if (!isHelpOpen && !isInMenu)
             {
@@ -243,7 +280,7 @@ public class UIManager : MonoBehaviour
                 }
             }
         }
-        else if (Input.GetKeyDown(KeyCode.P))
+        else if (Keyboard.current.pKey.wasPressedThisFrame)
         {
             if (!isHelpOpen && !isInMenu)
             {
@@ -253,7 +290,7 @@ public class UIManager : MonoBehaviour
                 }
             }
         }
-        else if (Input.GetKeyDown(KeyCode.U))
+        else if (Keyboard.current.uKey.wasPressedThisFrame)
         {
             if (!isHelpOpen && !isInMenu)
             {
@@ -263,7 +300,7 @@ public class UIManager : MonoBehaviour
                 }
             }
         }
-        else if (Input.GetKeyDown(KeyCode.L))
+        else if (Keyboard.current.lKey.wasPressedThisFrame)
         {
             if (!isHelpOpen && !isInMenu)
             {
@@ -370,14 +407,13 @@ public class UIManager : MonoBehaviour
         vp.prepareCompleted -= VideoisReady;
     }
 
-    public void JumpWebScreenPanel()
+    public void JumpWebScreenPanel(bool fromMouse)
     {
         if (webStartPanel != null)
         {
            if (loadingBar.gameObject.activeSelf)
             return;
 #if UNITY_WEBGL
-
             webStartPanel.SetActive(false);
             Canvas.ForceUpdateCanvases();
 #endif
@@ -399,8 +435,6 @@ public class UIManager : MonoBehaviour
         if (helpPanel == null)
             return;
 
-        isHelpOpen = false;
-        helpPanel.SetActive(false);
         if (!isInMenu) 
             cameraController.enabled = true;
     }
@@ -425,17 +459,10 @@ public class UIManager : MonoBehaviour
                 "Background music: \"Space Ambient\"\n created by SolarFlex\n" +
                 "Star reference DB: HYG 4.2 from AstroNexus.com \n" +
                 "Constellation lines reference: file by Marcus van der Sluys / MarcvdSluys\n";
-                ;
 
             creditText.text = credits.ToUpper();
             creditText.alignment = TextAlignmentOptions.Left;
-
         }
-
-        if (creditPanel.activeSelf)
-            creditPanel.SetActive(false);
-        else
-            creditPanel.SetActive(true);
     }
 
     public void ToggleMenu(bool enable)
@@ -452,9 +479,13 @@ public class UIManager : MonoBehaviour
             "<size=40%>G<size=30%>IOCO <size=40%>A<size=30%>STRONOMICO PER " +
             "<size=40%>T<size=30%>ROVARE <size=40%>T<size=30%>UTTI GLI <size=40%>O<size=30%>GGETTI (DEL CIELO)!\n" +
             "<size=30%>ESPLORA. TROVA. ACCHIAPPALI TUTTI!";
+#if UNITY_WEBGL
+        pressAnyBtnText.text = "PREMI UN TASTO O FAI TAP PER INIZIARE";
+#else
         pressAnyBtnText.text = "PREMI UN TASTO PER INIZIARE";
+#endif
         instructionText.text = "ISTRUZIONI";
-        escapeText.text = "Premi ESC per chiudere";
+        escapeText.text = "Click per chiudere";
         positionText.text = "POSIZIONE:";
 
         TMP_Text quitText = quitConfirmPanel.GetComponentInChildren<TMP_Text>();
@@ -463,11 +494,15 @@ public class UIManager : MonoBehaviour
             quitText.text = "Chiudere il gioco?\nPremi ancora ESC per confermare";
         }
 #if EXTENDED_BUILD || UNITY_EDITOR
-        TMP_Text switchText = switchBtn.GetComponentInChildren<TMP_Text>();
-        if (quitText != null)
+        if (switchBtn != null) //do not use ?. here
         {
-            switchText.text = "COSTELLAZIONI 3D";
+            TMP_Text switchText = switchBtn.GetComponentInChildren<TMP_Text>();
+            if (switchText != null)
+            {
+                switchText.text = "COSTELLAZIONI 3D";
+            }
         }
+
 #endif
         cmndsText.text =
             "Mouse sinistro/destro: scopri/nascondi costellazione\n" +
@@ -493,9 +528,13 @@ public class UIManager : MonoBehaviour
         titleText.text = "STARGAT<size=70%>TO\r\n" +
             "<size=30%>ASTRONOMIC GAME TO FIND (ALMOST) EVERY STAR IN THE SKY\n" +
             "<size=30%>EXPLORE. FIND. GOTTA CATCH'EM ALL!";
+#if UNITY_WEBGL
+        pressAnyBtnText.text = "PRESS ANY KEY OR TAP TO START";
+#else
         pressAnyBtnText.text = "PRESS ANY KEY TO START";
+#endif
         instructionText.text = "INSTRUCTIONS";
-        escapeText.text = "Press ESC to close";
+        escapeText.text = "Click to close";
         positionText.text = "POSITION:";
 
         TMP_Text quitText = quitConfirmPanel.GetComponentInChildren<TMP_Text>();
@@ -505,10 +544,13 @@ public class UIManager : MonoBehaviour
         }
 
 #if EXTENDED_BUILD || UNITY_EDITOR
-        TMP_Text switchText = switchBtn.GetComponentInChildren<TMP_Text>();
-        if (quitText != null)
+        if (switchBtn != null) //do not use ?. here
         {
-            switchText.text = "3D CONSTELLATIONS";
+            TMP_Text switchText = switchBtn.GetComponentInChildren<TMP_Text>();
+            if (switchText != null)
+            {
+                switchText.text = "3D CONSTELLATIONS";
+            }
         }
 #endif
         cmndsText.text =
