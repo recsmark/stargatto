@@ -236,12 +236,7 @@ public static class StarCalculator
 
             case Planet planet:
                 prefix = GameConst.planetPrefix;
-#if DEBUG
-                //missing proper color adjustment on VR for planets
                 objColor = CalculatePlanetColor(planet.colorIndexBV, planet.colorIndexVR);
-#else
-                objColor = Color.magenta;
-#endif
                 planet.UpdatePos(jDate);
                 isPlanet = true;
                 break;

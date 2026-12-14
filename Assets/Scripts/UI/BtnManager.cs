@@ -63,7 +63,7 @@ public class BtnManager : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     {
         altSet = hasAlternativeSet;  //will be changed to false at start
         ChangeSet();
-        updateFwdText(UIManager.Instance.CurrentLanguage == AppLanguage.Italian);
+        UpdateFwdText(!UIManager.Instance || UIManager.Instance.CurrentLanguage == AppLanguage.Italian);
     }
 
     void Awake()
@@ -115,10 +115,10 @@ public class BtnManager : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         UpdateIcon();
         onChangeState.Invoke(altState);
         onChangeStateRev.Invoke(!altState);
-        updateFwdText(UIManager.Instance.CurrentLanguage == AppLanguage.Italian);
+        UpdateFwdText(!UIManager.Instance || UIManager.Instance.CurrentLanguage == AppLanguage.Italian);
     }
 
-    public void updateFwdText(bool isIta)
+    public void UpdateFwdText(bool isIta)
     {
         
         string fwdText;

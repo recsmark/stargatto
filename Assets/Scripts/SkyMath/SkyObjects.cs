@@ -82,10 +82,10 @@ public class Planet : SkyObject
     public Planet(double a, double e, double i, double L, double w, double Ω)
     {
         aJ2000 = new OrbitalParam(a, 0f);
-        eJ2000 = new OrbitalParam(e, 0f); 
-        iJ2000 = new OrbitalParam(i, 0f); 
-        LJ2000 = new OrbitalParam(L, 0f); 
-        wJ2000 = new OrbitalParam(w, 0f); 
+        eJ2000 = new OrbitalParam(e, 0f);
+        iJ2000 = new OrbitalParam(i, 0f);
+        LJ2000 = new OrbitalParam(L, 0f);
+        wJ2000 = new OrbitalParam(w, 0f);
         ΩJ2000 = new OrbitalParam(Ω, 0f);
     }
 
@@ -127,17 +127,17 @@ public class Planet : SkyObject
 
     public void UpdatePos(Vector3 earthPos, double JDate = 0)
     {
-        double CalcEccAnomaly (double M, double e) //Eccentric (real) anomaly 
+        double CalcEccAnomaly(double M, double e) //Eccentric (real) anomaly 
         {
             const double tol = 10e-6; // 10^(-6)
             uint counter = 0;
             double eStar = 57.29578 * e; // (180/pi)*e
             double deltaM, deltaE;
-            double E = M + eStar * Math.Sin(M *Deg2Rad); //E0 from JPL page
+            double E = M + eStar * Math.Sin(M * Deg2Rad); //E0 from JPL page
             while (counter < 10) //Solve Kepler's Equation iteratively
             {
                 deltaM = M - (E - eStar * Math.Sin(E * Deg2Rad));
-                deltaE = deltaM/(1.0 - e * Math.Cos(E  * Deg2Rad));
+                deltaE = deltaM / (1.0 - e * Math.Cos(E * Deg2Rad));
                 if (Math.Abs(deltaE) < tol)
                     break;
                 E += deltaE;
@@ -157,8 +157,8 @@ public class Planet : SkyObject
         double Ω = ΩJ2000.Update(T);
 
         double wp = w - Ω; //argument of perihelium
-        double M = L - w + (addB * T * T) 
-                         + (addC * Mathf.Cos(addF * Trad)) 
+        double M = L - w + (addB * T * T)
+                         + (addC * Mathf.Cos(addF * Trad))
                          + (addS * Mathf.Sin(addF * Trad)); //mean anomaly
 
         //normalization mean anomaly in [-180 .. 180]
@@ -168,7 +168,7 @@ public class Planet : SkyObject
 
         //heliocentric coordinates
         double xH = a * (Math.Cos(E * Deg2Rad) - e);
-        double yH = a * Math.Sqrt(1 - (e*e)) * Math.Sin(E * Deg2Rad);
+        double yH = a * Math.Sqrt(1 - (e * e)) * Math.Sin(E * Deg2Rad);
         //double zH = 0;
 
         //in the ecliptic plane
@@ -204,7 +204,7 @@ public class Planet : SkyObject
     }
 }
 
-    public class ConstellationInfo //TBD csv ES
+public class ConstellationInfo //TBD csv ES
 {
     public string id = null!;
     public string itaName = null!;

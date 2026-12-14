@@ -260,7 +260,8 @@ public class DistanceRuler : MonoBehaviour
         go.transform.rotation = Quaternion.LookRotation(-planeNormal, rulerDir);
 
         TextMeshPro tmp = go.AddComponent<TextMeshPro>();
-        tmp.text = distance >= 10f ? $"{Mathf.RoundToInt(distance)} {suffix}" : $"{distance:0.#} {suffix}";
+        string text = distance >= 10f ? $"{Mathf.RoundToInt(distance)}{suffix}" : $"{distance:0.#}{suffix}";
+        tmp.text = text.Replace("_", " ");
         tmp.fontSize = labelFontSize;
         tmp.color = rulerColor;
         tmp.alignment = TextAlignmentOptions.Right;

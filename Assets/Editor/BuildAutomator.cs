@@ -73,9 +73,10 @@ public static class BuildAutomator
 
             var options = new BuildPlayerOptions
             {
-                scenes = platformOption == PlatformOption.WebGL
-                         ? new[] { Scenes[0] } //only the main scene in WebGL build
-                         : Scenes,
+                //scenes = platformOption == PlatformOption.WebGL
+                //         ? new[] { Scenes[0] } //only the main scene in WebGL build
+                //         : Scenes,
+                scenes = Scenes,
                 locationPathName = outputPath,
                 target = buildTarget,
                 options = BuildOptions.None

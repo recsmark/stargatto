@@ -86,7 +86,7 @@ public class CameraController3D : MonoBehaviour
 
         if (moveDirection.sqrMagnitude > 0f)
         {
-            Vector3 delta = moveDirection.normalized * panSpeed * Time.deltaTime;
+            Vector3 delta = panSpeed * Time.deltaTime * moveDirection.normalized;
             transform.position += delta;
             targetPoint += delta; // also move rotation pivot
         }

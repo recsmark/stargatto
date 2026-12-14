@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq; // needed for Map.All
 using Unity.Collections.LowLevel.Unsafe; // needed for WebGL
 using UnityEngine;
+using UnityEngine.Networking;
 
 public class StarDatabase: MonoBehaviour
 {
@@ -851,7 +852,7 @@ public class StarDatabase: MonoBehaviour
 
     private IEnumerator LoadDatabaseRoutine()
     {
-#if UNITY_WEBGL && !UNITY_EDITOR
+#if UNITY_WEBGL //&& !UNITY_EDITOR
         // =========================================================
         // BUILD WEBGL
         // =========================================================
@@ -878,7 +879,9 @@ public class StarDatabase: MonoBehaviour
             else
             {
                 byte[] rawData = uwr.downloadHandler.data;
+                CustomLogger.Log($"[DAT] Downloaded {rawData?.Length ?? 0} bytes, calling LoadFromDat...");
                 IsReady = core.LoadFromDat(rawData);
+                CustomLogger.Log($"[DAT] LoadFromDat finished, IsReady={IsReady}");
                 rawData = null; //clean byte array
             }
         }
